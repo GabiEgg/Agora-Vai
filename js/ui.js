@@ -557,14 +557,21 @@ function tgl(id,nome,desc,on,attrs,tag='',extra=''){
 const DT_ATTR={agi:'AGI',agilidade:'AGI',for:'FOR','força':'FOR',forca:'FOR',int:'INT',intelecto:'INT',pre:'PRE','presença':'PRE',presenca:'PRE',vig:'VIG',vigor:'VIG'};
 const DT_RE=/\bDT\s*(Agilidade|Agi|Força|For|Intelecto|Int|Presença|Pre|Vigor|Vig)\b(\s*\+\s*(\d+))?/gi;
 /* Habilidade Aprimorada: escolhe um ritual conhecido ou uma habilidade/poder/origem que tenha DT no texto. */
-function aprimoradaSel(p,f,r){const temDT=t=>/\bDT\b/.test(String(t||''));const ops=[];
+function aprimoradaSel(p,f,r){const temDT=t=>/\bDT\b/.test(String(t||''));const com=[],sem=[];const pus=(o,dt)=>(dt?com:sem).push(o);
   const rits=[...new Set([...(f.rituais||[]),...(r.ritConcedidos||[])])].map(id=>byId('rituais',id)).filter(Boolean).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
-  rits.forEach(x=>ops.push(['rit:'+x.id,'Ritual: '+x.nome]));
-  if(r.o&&temDT(r.o.poderDesc))ops.push(['hab:'+slug(r.o.poderNome||'Poder de origem'),'Origem: '+(r.o.poderNome||r.o.nome)]);
-  (r.habs||[]).filter(x=>temDT(x.desc)).forEach(x=>ops.push(['hab:'+slug(x.nome),'Habilidade: '+x.nome]));
-  f.poderes.map(q=>byId('poderes',q.ref)).filter(d=>d&&d.id!=='ger_habilidade_aprimorada'&&(temDT(d.desc)||temDT(d.afinidade))).forEach(d=>ops.push(['pod:'+d.id,'Poder: '+d.nome]));
-  const uniq=ops.filter((o,i)=>ops.findIndex(y=>y[0]===o[0])===i);const v=r.dtAprim&&p.escolha?r.dtAprim[p.escolha]:0;
-  return `<label class="fld"><span>DT aprimorada de</span><select class="inp" data-pod="${p.uid}" data-k="escolha">${opt('','Escolha…',p.escolha)}${uniq.map(([k,l])=>opt(k,l,p.escolha)).join('')}</select></label>${p.escolha?`<p class="hint" style="margin:0">+${v} na DT${v===5?' (escolhida duas vezes)':''}.</p>`:'<p class="hint" style="margin:0">Rituais e habilidades com DT. Escolha a mesma duas vezes (pegando o poder de novo) para +5.</p>'}`}
+  rits.forEach(x=>com.push(['rit:'+x.id,'Ritual: '+x.nome]));
+  if(r.o)pus(['hab:'+slug(r.o.poderNome||'Poder de origem'),'Origem: '+(r.o.poderNome||r.o.nome)],temDT(r.o.poderDesc));
+  /* Todas as habilidades da classe e da trilha (as que ainda não chegaram mostram o NEX). */
+  const habsDe=(dono,rot)=>(dono&&dono.habilidades||[]).forEach(x=>{if(!x.nome||['Aumento de Atributo','Grau de Treinamento','Versatilidade','Trilha'].includes(x.nome))return;
+    const fut=!r.habs.includes(x);pus(['hab:'+slug(x.nome),`${rot}: ${x.nome}${fut?` (${r.est?'estágio '+x.nex:'NEX '+x.nex+'%'})`:''}`],temDT(x.desc))});
+  habsDe(r.t,'Trilha');habsDe(r.c,'Classe');
+  (r.habs||[]).filter(x=>!(r.t&&(r.t.habilidades||[]).includes(x))&&!(r.c&&(r.c.habilidades||[]).includes(x))).forEach(x=>pus(['hab:'+slug(x.nome),'Habilidade: '+x.nome],temDT(x.desc)));
+  f.poderes.map(q=>byId('poderes',q.ref)).filter(d=>d&&d.id!=='ger_habilidade_aprimorada').forEach(d=>pus(['pod:'+d.id,'Poder: '+d.nome],temDT(d.desc)||temDT(d.afinidade)));
+  const uniq=l=>l.filter((o,i)=>l.findIndex(y=>y[0]===o[0])===i);const v=r.dtAprim&&p.escolha?r.dtAprim[p.escolha]:0;
+  return `<label class="fld"><span>DT aprimorada de</span><select class="inp" data-pod="${p.uid}" data-k="escolha">${opt('','Escolha…',p.escolha)}
+    ${com.length?`<optgroup label="Com DT">${uniq(com).map(([k,l])=>opt(k,l,p.escolha)).join('')}</optgroup>`:''}
+    ${sem.length?`<optgroup label="Outras (sem DT no texto resumido)">${uniq(sem).map(([k,l])=>opt(k,l,p.escolha)).join('')}</optgroup>`:''}</select></label>
+   ${p.escolha?`<p class="hint" style="margin:0">+${v} na DT${v===5?' (escolhida duas vezes)':''}.</p>`:'<p class="hint" style="margin:0">Rituais e habilidades com DT. Escolha a mesma duas vezes (pegando o poder de novo) para +5.</p>'}`}
 function dtAplicar(raiz){
   const f=F();if(!raiz||!f||!f.classe)return;let r;try{r=calc(f)}catch(e){return}
   const w=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||p.closest('input,textarea,select,option,script,style,.dt-calc'))return NodeFilter.FILTER_REJECT;
