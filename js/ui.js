@@ -569,8 +569,8 @@ function aprimoradaSel(p,f,r){const temDT=t=>/\bDT\b/.test(String(t||''));const 
   f.poderes.map(q=>byId('poderes',q.ref)).filter(d=>d&&d.id!=='ger_habilidade_aprimorada').forEach(d=>pus(['pod:'+d.id,'Poder: '+d.nome],temDT(d.desc)||temDT(d.afinidade)));
   const uniq=l=>l.filter((o,i)=>l.findIndex(y=>y[0]===o[0])===i);const v=r.dtAprim&&p.escolha?r.dtAprim[p.escolha]:0;
   return `<label class="fld"><span>DT aprimorada de</span><select class="inp" data-pod="${p.uid}" data-k="escolha">${opt('','Escolha…',p.escolha)}
-    ${com.length?`<optgroup label="Com DT">${uniq(com).map(([k,l])=>opt(k,l,p.escolha)).join('')}</optgroup>`:''}
-    ${sem.length?`<optgroup label="Outras (sem DT no texto resumido)">${uniq(sem).map(([k,l])=>opt(k,l,p.escolha)).join('')}</optgroup>`:''}</select></label>
+    ${uniq(com).map(([k,l])=>opt(k,l,p.escolha)).join('')}
+    ${uniq(sem).filter(([k])=>k===p.escolha&&!com.some(c=>c[0]===k)).map(([k,l])=>opt(k,l,p.escolha)).join('')}</select></label>
    ${p.escolha?`<p class="hint" style="margin:0">+${v} na DT${v===5?' (escolhida duas vezes)':''}.</p>`:'<p class="hint" style="margin:0">Rituais e habilidades com DT. Escolha a mesma duas vezes (pegando o poder de novo) para +5.</p>'}`}
 function dtAplicar(raiz){
   const f=F();if(!raiz||!f||!f.classe)return;let r;try{r=calc(f)}catch(e){return}
