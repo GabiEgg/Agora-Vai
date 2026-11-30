@@ -96,6 +96,9 @@ function calc0(f){
    if(pd.length){const x=pd.reduce((a,b)=>b.penSocD<a.penSocD?b:a);flags.push({dadosPer:Object.fromEntries(['diplomacia','enganacao','intuicao'].map(k=>[k,x.penSocD])),_fonte:x._fonte});
      ['diplomacia','enganacao','intuicao'].forEach(k=>mods.push({alvo:'per:'+k,valor:0,txt:x.penSocD+'d20',fonte:x._fonte}))}
    else if(pn.length){const x=pn.reduce((a,b)=>b.penSoc<a.penSoc?b:a);['diplomacia','enganacao','intuicao'].forEach(k=>mods.push({alvo:'per:'+k,valor:x.penSoc,fonte:x._fonte}))}}
+  /* Habilidade Aprimorada (AS#01): +2 na DT da habilidade ou ritual escolhido; escolhido duas vezes, +5. */
+  {const n={};pods.forEach(({p,d})=>{if(d.id==='ger_habilidade_aprimorada'&&p.escolha)n[p.escolha]=(n[p.escolha]||0)+1});
+   r.dtAprim=Object.fromEntries(Object.entries(n).map(([k,c])=>[k,c>=2?5:2]))}
   /* Efeitos personalizados dos itens (editor "Efeitos automáticos" no item). */
   const ie={ataque:0,margem:0,arma:[],ritCusto:[],ritDano:[],ritDt:{},attr:{},rd:[],notas:[]};r.ie=ie;
   itemEfAtivos(f).forEach(e=>{const v=+e.v||0;const d=EF_ITEM[e.t]||{};
@@ -394,7 +397,7 @@ const EF_ITEM={
 const EF_FORMA={'':'todas','corpo':'corpo a corpo','dist':'à distância'};
 const elsRitual=x=>elsCom(x.elementos||[x.elemento]);
 /* Bônus de DT por elemento (Especialista em Elemento, itens, trilhas): numa fusão vale o maior dos componentes. */
-const dtElemDe=(r,x)=>Math.max(0,...elsRitual(x).map(e=>(r.dtElem||{})[e]||0));
+const dtElemDe=(r,x)=>Math.max(0,...elsRitual(x).map(e=>(r.dtElem||{})[e]||0))+((r.dtAprim||{})['rit:'+x.id]||0); /* + Habilidade Aprimorada */
 function itemEfLista(it){const l=(it.efeitos||[]).filter(e=>e&&e.t);if(it.efModo==='escolha'){const x=l[+it.efEscolha||0];return x?[x]:[]}return l}
 function itemEfAtivos(f){const out=[];
   (f.inventario||[]).forEach(it=>{const q=it.efQuando||'equipado';if(q==='usar'||(q==='equipado'&&!it.equipado))return;itemEfLista(it).forEach(e=>out.push({...e,fonte:it.nome}))});

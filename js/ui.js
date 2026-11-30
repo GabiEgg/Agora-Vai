@@ -188,7 +188,7 @@ function panePericias(f,r){
 /* ---------- Habilidades ---------- */
 function paneHab(f,r){
   const c=r.c,o=r.o,t=r.t;
-  const card=(nome,desc,extra='',locked=false,badge='',fim='')=>`<div class="card ${locked?'locked':''}"><h4>${h(nome)} ${badge}</h4>${extra}${desc?`<p>${h(desc)}</p>`:''}${fim}</div>`;
+  const card=(nome,desc,extra='',locked=false,badge='',fim='')=>`<div class="card ${locked?'locked':''}" data-dtk="hab:${h(slug(nome||''))}"><h4>${h(nome)} ${badge}</h4>${extra}${desc?`<p>${h(desc)}</p>`:''}${fim}</div>`;
   const extraHab=(dono,x)=>{if(+x.nex>r.prog)return '';const k=r.hk(dono,x);let o2='';
     if(x.treinaOu2==='pericia'){const lista=x.escolhaPericias||pericias().map(p=>p.id);o2+=`<label class="fld"><span>Perícia escolhida</span><select class="inp" data-habesc="${h(k)}">${opt('','Escolha…',(f.habEscolhas||{})[k])}${lista.map(id=>opt(id,perNome(id),(f.habEscolhas||{})[k])).join('')}</select></label>`}
     if(x.nome==='Versatilidade'&&dono===c){const esc=(f.habEscolhas||{})[k]||'';
@@ -242,7 +242,7 @@ function poderCard(p,f,r){
   if(p.afinDe)return poderAfinCard(p,d,f,r);
   const el=elemPoder(d,p);const afin=r.afinPod.has(p.uid);const temCopia=f.poderes.some(x=>x.afinDe===p.uid);const sanN=r.det?((D.extras.classesExtra[f.classe]||{}).pdNex||0):(r.c?+r.c.sanNex:0);
   const precisaEscolha=d.treinaOu2==='pericia'||d.escolheDadoPericia||d.escolheElemento;
-  return `<div class="card ${d.elemento?'el el-'+d.elemento:''}"><h4>${h(d.nome)} ${elBadge(d.elemento)} ${fonteBadge(d)}<span class="row"><button class="btn sm ghost danger" data-act="rmPoder" data-id="${p.uid}" aria-label="Remover ${h(d.nome)}">✕</button></span></h4>
+  return `<div class="card ${d.elemento?'el el-'+d.elemento:''}" data-dtk="pod:${h(d.id)}"><h4>${h(d.nome)} ${elBadge(d.elemento)} ${fonteBadge(d)}<span class="row"><button class="btn sm ghost danger" data-act="rmPoder" data-id="${p.uid}" aria-label="Remover ${h(d.nome)}">✕</button></span></h4>
    <div class="meta"><span>${h(tipoPoderNome(d.tipo))}</span>${d.prereq?`<span>Pré-req.: ${h(d.prereq)}</span>`:''}${(d.mods||[]).map(m=>`<span>${sgn(+m.valor)} ${h(alvoNome(m.alvo))}</span>`).join('')}</div>
    ${d.desc?`<p>${h(d.desc)}</p>`:''}${d.afinidade?`<p class="${afin?'afin':'hint'}"><b>Afinidade${afin?' (ativa)':''}:</b> ${h(d.afinidade)}</p>
      ${regraOn('afinidade_automatica')?'':!temCopia&&el&&f.afinidade===el?`<div class="row"><button class="btn sm" data-act="podAfin" data-id="${p.uid}">Escolher de novo para a afinidade</button><span class="hint">Conta como um novo poder.</span></div>`
@@ -254,6 +254,7 @@ function poderCard(p,f,r){
       ${!p.escolha?'<p class="warnline">Escolha a trilha para receber a habilidade.</p>':''}${dm&&dm.x?`<div class="afin"><b>${h(dm.x.nome)}</b> <span class="hint">(${h(dm.t.nome)}, NEX ${dm.x.nex}%)</span>${dm.bloq?` <span class="badge warnb">precisa de NEX ${dm.x.nex}%</span>`:''}<br>${h(dm.x.desc||'')}${dm.bloq?'':'<br><span class="hint">Aparece também na seção Trilha.</span>'}</div>`:dm&&!dm.x?`<p class="warnline">Você já tem todas as habilidades dessa trilha.</p>`:''}`})():''}
    ${d.id==='esp_flashback'?(()=>{const os=cat('origens').filter(o=>o.id!==f.origem);const ob=p.escolha&&byId('origens',p.escolha);
      return `<label class="fld"><span>Origem do flashback</span><select class="inp" data-pod="${p.uid}" data-k="escolha">${opt('','Escolha uma origem…',p.escolha)}${grupoFonte(os,p.escolha)}</select></label>${ob?`<p class="afin"><b>${h(ob.poderNome||'Poder de origem')}</b> <span class="hint">(${h(ob.nome)})</span>: ${h(ob.poderDesc||'')}</p>`:'<p class="hint">Escolha a origem para receber o poder dela; os bônus automáticos entram na ficha.</p>'}`})():''}
+   ${d.id==='ger_habilidade_aprimorada'?aprimoradaSel(p,f,r):''}
    ${precisaEscolha?`<label class="fld"><span>Escolha</span><select class="inp" data-pod="${p.uid}" data-k="escolha">${opt('','—',p.escolha)}${d.escolheElemento?Object.entries(ELEM).filter(([k])=>k&&k!=='medo'&&k!=='transmissao').map(([k,v])=>opt(k,v,p.escolha)).join(''):pericias().map(x=>opt(x.id,x.nome,p.escolha)).join('')}</select></label>`:''}
    ${d.tipo==='paranormal'?`<div class="row" style="font-size:12px"><label class="row" style="gap:4px"><input type="checkbox" data-pod="${p.uid}" data-k="transcender" ${p.transcender?'checked':''}> Via Transcender (−${sanN} ${r.det?'PD':'SAN'})</label>
      ${regraOn('transcender_itens')?`<label class="row" style="gap:4px"><input type="checkbox" data-pod="${p.uid}" data-k="viaItem" ${p.viaItem?'checked':''}> Via item amaldiçoado (sem custo)</label>`:''}
@@ -555,6 +556,15 @@ function tgl(id,nome,desc,on,attrs,tag='',extra=''){
    10 + limite de PE + atributo (+ bônus escrito). Vale para a ficha aberta. */
 const DT_ATTR={agi:'AGI',agilidade:'AGI',for:'FOR','força':'FOR',forca:'FOR',int:'INT',intelecto:'INT',pre:'PRE','presença':'PRE',presenca:'PRE',vig:'VIG',vigor:'VIG'};
 const DT_RE=/\bDT\s*(Agilidade|Agi|Força|For|Intelecto|Int|Presença|Pre|Vigor|Vig)\b(\s*\+\s*(\d+))?/gi;
+/* Habilidade Aprimorada: escolhe um ritual conhecido ou uma habilidade/poder/origem que tenha DT no texto. */
+function aprimoradaSel(p,f,r){const temDT=t=>/\bDT\b/.test(String(t||''));const ops=[];
+  const rits=[...new Set([...(f.rituais||[]),...(r.ritConcedidos||[])])].map(id=>byId('rituais',id)).filter(Boolean).sort((a,b)=>a.nome.localeCompare(b.nome,'pt'));
+  rits.forEach(x=>ops.push(['rit:'+x.id,'Ritual: '+x.nome]));
+  if(r.o&&temDT(r.o.poderDesc))ops.push(['hab:'+slug(r.o.poderNome||'Poder de origem'),'Origem: '+(r.o.poderNome||r.o.nome)]);
+  (r.habs||[]).filter(x=>temDT(x.desc)).forEach(x=>ops.push(['hab:'+slug(x.nome),'Habilidade: '+x.nome]));
+  f.poderes.map(q=>byId('poderes',q.ref)).filter(d=>d&&d.id!=='ger_habilidade_aprimorada'&&(temDT(d.desc)||temDT(d.afinidade))).forEach(d=>ops.push(['pod:'+d.id,'Poder: '+d.nome]));
+  const uniq=ops.filter((o,i)=>ops.findIndex(y=>y[0]===o[0])===i);const v=r.dtAprim&&p.escolha?r.dtAprim[p.escolha]:0;
+  return `<label class="fld"><span>DT aprimorada de</span><select class="inp" data-pod="${p.uid}" data-k="escolha">${opt('','Escolha…',p.escolha)}${uniq.map(([k,l])=>opt(k,l,p.escolha)).join('')}</select></label>${p.escolha?`<p class="hint" style="margin:0">+${v} na DT${v===5?' (escolhida duas vezes)':''}.</p>`:'<p class="hint" style="margin:0">Rituais e habilidades com DT. Escolha a mesma duas vezes (pegando o poder de novo) para +5.</p>'}`}
 function dtAplicar(raiz){
   const f=F();if(!raiz||!f||!f.classe)return;let r;try{r=calc(f)}catch(e){return}
   const w=document.createTreeWalker(raiz,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||p.closest('input,textarea,select,option,script,style,.dt-calc'))return NodeFilter.FILTER_REJECT;
@@ -562,8 +572,8 @@ function dtAplicar(raiz){
   const nos=[];let n;while((n=w.nextNode()))nos.push(n);
   nos.forEach(no=>{if(no.nextSibling&&no.nextSibling.classList&&no.nextSibling.classList.contains('dt-calc'))return;
     const txt=no.nodeValue;const frag=document.createDocumentFragment();let ult=0;DT_RE.lastIndex=0;let m;
-    while((m=DT_RE.exec(txt))){const at=DT_ATTR[m[1].toLowerCase()];if(!at)continue;const extra=+(m[3]||0);const v=10+(r.peLim||0)+(r.A[at]||0)+extra;
+    while((m=DT_RE.exec(txt))){const at=DT_ATTR[m[1].toLowerCase()];if(!at)continue;const extra=+(m[3]||0);const k=(no.parentElement.closest('[data-dtk]')||{}).dataset;const ap=k&&k.dtk?(r.dtAprim||{})[k.dtk]||0:0;const v=10+(r.peLim||0)+(r.A[at]||0)+extra+ap;
       frag.appendChild(document.createTextNode(txt.slice(ult,m.index+m[0].length)));
-      const sp=document.createElement('span');sp.className='dt-calc';sp.textContent=` (${v})`;sp.title=`DT ${v} = 10 + limite de PE (${r.peLim||0}) + ${at} (${r.A[at]||0})${extra?' + '+extra:''}`;frag.appendChild(sp);ult=m.index+m[0].length}
+      const sp=document.createElement('span');sp.className='dt-calc';sp.textContent=` (${v})`;sp.title=`DT ${v} = 10 + limite de PE (${r.peLim||0}) + ${at} (${r.A[at]||0})${extra?' + '+extra:''}${ap?' + '+ap+' (Habilidade Aprimorada)':''}`;frag.appendChild(sp);ult=m.index+m[0].length}
     if(!ult)return;frag.appendChild(document.createTextNode(txt.slice(ult)));no.parentNode.replaceChild(frag,no)});
 }
