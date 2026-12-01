@@ -621,6 +621,11 @@ body.janela .jan-pop{display:flex!important}body.janela .jan-pop[hidden]{display
 body[data-elem="morte"] .per-tbl tbody td,body[data-elem="morte"] .items .item-row,body[data-elem="morte"] .items .item-row .meta{color:var(--mt-texto,inherit)}
 .mt-prog{stroke:#3f9a55;opacity:.85}.mt-bola{fill:var(--ink);stroke:var(--mt-texto,var(--accent));stroke-width:18;cursor:grab;filter:drop-shadow(0 0 10px var(--accent))}.mt-bola:active{cursor:grabbing}.mt-bola:focus-visible{outline:none;stroke:var(--focus);stroke-width:30}
 .mt-dial figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.mt-centro{fill:transparent;cursor:pointer}.mt-centro:hover{fill:color-mix(in srgb,var(--mt-texto,var(--accent)) 8%,transparent)}.mt-centro:focus-visible{outline:none;stroke:var(--focus);stroke-width:14}
+.mt-grad{margin:8px auto 0;max-width:320px;padding:10px;border:1px solid var(--line);border-radius:var(--r);background:var(--paper)}
+.mt-grad-barra{position:relative;height:38px;border-radius:6px;background:linear-gradient(90deg,#080808,#226e34);cursor:crosshair;touch-action:none;border:1px solid var(--line)}
+.mt-grad-marca{position:absolute;top:-4px;bottom:-4px;width:12px;margin-left:-6px;border-radius:4px;border:2px solid #fff;box-shadow:0 0 0 1px #000,0 0 8px rgba(0,0,0,.6);pointer-events:none}
+.mt-grad-pe{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;font-size:12px;color:var(--muted)}.mt-grad-amostra{width:22px;height:22px;border-radius:50%;border:1px solid var(--line)}
 </style>
 
 <div class="wrap">

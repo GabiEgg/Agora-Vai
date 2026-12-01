@@ -116,7 +116,11 @@ const mtT=()=>{const f=F();const v=f?+f.corMorte||0:0;return Math.max(0,Math.min
 /* O anel muda só a cor do texto das perícias e dos itens (o fundo continua preto). */
 const MT_DE=[236,236,236],MT_ATE=[63,170,85];
 const mtCor=t=>'#'+MT_DE.map((v,i)=>Math.round(v+(MT_ATE[i]-v)*t).toString(16).padStart(2,'0')).join('');
-function mtAplicarTema(t){const b=document.body;if(t==null||t<=0){b.style.removeProperty('--mt-texto');return}b.style.setProperty('--mt-texto',mtCor(t))}
+const MT_PRETO=[8,8,8],MT_VERDE=[34,110,52];
+const mtGradCor=p=>'#'+MT_PRETO.map((v,i)=>Math.round(v+(MT_VERDE[i]-v)*p).toString(16).padStart(2,'0')).join('');
+const mtHex=()=>{const f=F();return f&&/^#[0-9a-f]{6}$/i.test(f.corMorteHex||'')?f.corMorteHex:null};
+function mtAplicarTema(t){const b=document.body;const hx=t!=null?mtHex():null;if(hx){b.style.setProperty('--mt-texto',hx);return}
+  if(t==null||t<=0){b.style.removeProperty('--mt-texto');return}b.style.setProperty('--mt-texto',mtCor(t))}
 /* Glifos ao redor do anel (desenho próprio, no estilo dos sigilos). */
 const MT_GLIFOS=['M-30 -40 L30 -40 M0 -40 L0 40 M-25 10 L25 10','M-30 -30 C30 -50 30 10 -20 0 L30 40','M0 -45 L-30 30 L30 30 Z M0 0 L0 30','M-30 -40 L-30 40 M-30 0 C10 -30 40 0 10 30',
   'M-30 -35 L30 -35 L-30 35 L30 35','M0 -45 C-40 -20 40 20 0 45 M-30 0 L30 0','M-25 -40 L25 -40 M-25 40 L25 40 M0 -40 C-30 0 30 0 0 40','M-35 20 C-20 -40 20 -40 35 20 M0 -20 L0 40',
@@ -131,22 +135,42 @@ function mtDialHtml(f){const t=mtT();const ang=t*2*Math.PI;const R=930;const kx=
     <g stroke-width="11">${glifos}</g>
     <g stroke-width="40" transform="translate(1000 1000) scale(.72) translate(-1045 -1005)">${simb}</g></g>
    <circle class="mt-prog" cx="1000" cy="1000" r="${R}" fill="none" stroke-width="30" stroke-dasharray="${circ*t} ${circ}" transform="rotate(-90 1000 1000)"/>
+   <circle class="mt-centro" cx="1000" cy="1000" r="640" data-act="mtGrad" tabindex="0" role="button" aria-label="Abrir o gradiente de cor (preto a verde floresta)" aria-expanded="${!!S._mtGrad}"><title>Clique para escolher a cor no gradiente</title></circle>
    <circle class="mt-bola" cx="${kx}" cy="${ky}" r="62" tabindex="0" role="slider" aria-label="Cor do texto das perícias e itens: até verde floresta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(t*100)}"/></svg>
-   <figcaption>Gire a bolinha pelo círculo: uma volta completa deixa o texto das perícias e dos itens verde floresta. <b data-mt-pct>${Math.round(t*100)}%</b>${t>0?' <button class="btn sm ghost" data-act="mtZerar">Voltar à cor normal</button>':''}</figcaption></figure>`}
+   ${S._mtGrad?mtGradHtml():''}
+   <figcaption>Gire a bolinha pelo círculo: uma volta completa deixa o texto das perícias e dos itens verde floresta. <b data-mt-pct>${Math.round(t*100)}%</b>${t>0||mtHex()?' <button class="btn sm ghost" data-act="mtZerar">Voltar à cor normal</button>':''} Clique no meio do símbolo para o gradiente.</figcaption></figure>`}
+function mtGradHtml(){const f=F();const p=f&&f.corMorteGrad!=null?+f.corMorteGrad:mtT();const cor=mtHex()||mtGradCor(p);
+  return `<div class="mt-grad"><div class="mt-grad-barra" data-mt-barra role="slider" tabindex="0" aria-label="Gradiente de preto a verde floresta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p*100)}"><span class="mt-grad-marca" style="left:${p*100}%"></span></div>
+    <div class="mt-grad-pe"><span>Preto</span><span class="mt-grad-amostra" style="background:${cor}"></span><code data-mt-hex>${cor}</code><span>Verde floresta</span></div></div>`}
 function mtAtualizarDial(t){const fig=document.querySelector('[data-mt-dial]');if(!fig)return;const R=930,ang=t*2*Math.PI;const bola=fig.querySelector('.mt-bola');
   bola.setAttribute('cx',1000+Math.sin(ang)*R);bola.setAttribute('cy',1000-Math.cos(ang)*R);bola.setAttribute('aria-valuenow',Math.round(t*100));
   fig.querySelector('.mt-prog').setAttribute('stroke-dasharray',`${2*Math.PI*R*t} ${2*Math.PI*R}`);const pc=fig.querySelector('[data-mt-pct]');if(pc)pc.textContent=Math.round(t*100)+'%'}
-function mtDefinir(t,salvar){const f=F();if(!f||(f._alheia&&!f._mestre))return;f.corMorte=Math.max(0,Math.min(1,t));mtAplicarTema(f.corMorte);mtAtualizarDial(f.corMorte);if(salvar){saveF(f);render()}}
+function mtDefinir(t,salvar){const f=F();if(!f||(f._alheia&&!f._mestre))return;delete f.corMorteHex;delete f.corMorteGrad;f.corMorte=Math.max(0,Math.min(1,t));mtAplicarTema(f.corMorte);mtAtualizarDial(f.corMorte);if(salvar){saveF(f);render()}}
 let _mtArr=null;
 function mtAngulo(svg,e){const r=svg.getBoundingClientRect();const x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);let a=Math.atan2(x,-y)/(2*Math.PI);return a<0?a+1:a}
 document.addEventListener('pointerdown',e=>{const svg=e.target.closest&&e.target.closest('[data-mt-dial] svg');if(!svg)return;
   /* Arrasta a partir da bolinha ou do anel; o valor acumula a volta (não pula de 100% para 0%). */
-  const a=mtAngulo(svg,e);const t=mtT();if(!e.target.classList.contains('mt-bola')){const d=Math.abs(a-(t%1));if(Math.min(d,1-d)>.12&&!(t>=.999&&a<.12))return}
+  const a=mtAngulo(svg,e);const t=mtT();if(!e.target.classList.contains('mt-bola')){const rc=svg.getBoundingClientRect();const raio=Math.hypot(e.clientX-(rc.left+rc.width/2),e.clientY-(rc.top+rc.height/2))/(rc.width/2);if(raio<.74)return;
+    const d=Math.abs(a-(t%1));if(Math.min(d,1-d)>.12&&!(t>=.999&&a<.12))return}
   e.preventDefault();svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);_mtArr={svg,ult:a,t}});
 document.addEventListener('pointermove',e=>{if(!_mtArr)return;const a=mtAngulo(_mtArr.svg,e);let d=a-_mtArr.ult;if(d>.5)d-=1;if(d<-.5)d+=1;_mtArr.ult=a;_mtArr.t=Math.max(0,Math.min(1,_mtArr.t+d));mtDefinir(_mtArr.t,false)});
 document.addEventListener('pointerup',()=>{if(!_mtArr)return;const t=_mtArr.t;_mtArr=null;mtDefinir(t,true)});
 document.addEventListener('keydown',e=>{if(!(e.target.classList&&e.target.classList.contains('mt-bola')))return;const st={ArrowRight:.02,ArrowUp:.02,ArrowLeft:-.02,ArrowDown:-.02,Home:-1,End:1}[e.key];if(st==null)return;e.preventDefault();mtDefinir(mtT()+st,true);setTimeout(()=>{const b=document.querySelector('.mt-bola');b&&b.focus()},0)});
-document.addEventListener('click',e=>{if(e.target.closest('[data-act="mtZerar"]'))mtDefinir(0,true)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-act="mtZerar"]')){const f=F();if(f){delete f.corMorteHex;delete f.corMorteGrad}mtDefinir(0,true);return}
+  if(e.target.closest('[data-act="mtGrad"]')){S._mtGrad=!S._mtGrad;render()}});
+/* Gradiente (clicar no meio do símbolo): escolhe a cor exata entre preto e verde floresta; a bolinha acompanha. */
+let _mtBarra=null;
+function mtGradPor(barra,clientX,salvar){const r=barra.getBoundingClientRect();const p=Math.max(0,Math.min(1,(clientX-r.left)/r.width));const f=F();if(!f||(f._alheia&&!f._mestre))return;
+  f.corMorteGrad=p;f.corMorteHex=mtGradCor(p);f.corMorte=p;mtAplicarTema(p);mtAtualizarDial(p);
+  const m=barra.querySelector('.mt-grad-marca');if(m)m.style.left=(p*100)+'%';barra.setAttribute('aria-valuenow',Math.round(p*100));
+  const a=document.querySelector('.mt-grad-amostra');if(a)a.style.background=f.corMorteHex;const c=document.querySelector('[data-mt-hex]');if(c)c.textContent=f.corMorteHex;
+  if(salvar)saveF(f)}
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-mt-barra]');if(!b)return;e.preventDefault();b.setPointerCapture&&b.setPointerCapture(e.pointerId);_mtBarra=b;mtGradPor(b,e.clientX,false)});
+document.addEventListener('pointermove',e=>{if(_mtBarra)mtGradPor(_mtBarra,e.clientX,false)});
+document.addEventListener('pointerup',e=>{if(!_mtBarra)return;const b=_mtBarra;_mtBarra=null;mtGradPor(b,e.clientX,true)});
+document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('[data-mt-barra]');if(b){const st={ArrowRight:.02,ArrowLeft:-.02,ArrowUp:.02,ArrowDown:-.02}[e.key];if(st==null)return;e.preventDefault();
+    const f=F();const p=Math.max(0,Math.min(1,(f&&f.corMorteGrad!=null?+f.corMorteGrad:mtT())+st));const r=b.getBoundingClientRect();mtGradPor(b,r.left+p*r.width,true);return}
+  if(e.target.classList&&e.target.classList.contains('mt-centro')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();S._mtGrad=!S._mtGrad;render()}});
 
 /* ---------------- Conhecimento ---------------- */
 const SIG_ORD='ABCDEFGHIJKLMNOPQRSTUVWXYZ.,?!:;';
