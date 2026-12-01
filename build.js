@@ -53,6 +53,9 @@ for(const F of FONTES){
  for(const [id,v] of Object.entries(P)){const p=out.poderes.find(x=>x.id===id);if(!p)throw new Error('prof: '+id);p.prof=v}
  const gr=out.trilhas.find(t=>t.id==='graduado');const gh=gr&&gr.habilidades.find(h=>h.nome==='Grimório Ritualístico');if(!gh)throw new Error('Grimório Ritualístico');gh.ritExtra='grimorio';
  const at=out.trilhas.find(t=>t.id==='atirador');const me=at&&at.habilidades.find(h=>h.nome==='Mira de Elite');if(!me)throw new Error('prof: Mira de Elite');me.prof=['arma:tatica:fogo']}
+// Item favorito: reduz a categoria de um item escolhido na ficha (checkbox no item).
+{const CF={origens:{engenheiro:{n:1}},poderes:{esp_mochila_de_utilidades:{n:1,esp:1},ocu_ferramentas_paranormais:{n:1,tipos:['paranormal','amaldicoado']}}};
+ for(const [k,mp] of Object.entries(CF))for(const [id,v] of Object.entries(mp)){const x=out[k].find(y=>y.id===id);if(!x)throw new Error('catFav: '+id);x.catFav=v}}
 // Capacidade do pente/tambor (regra opcional Contagem de munição, livro básico); demais armas ficam editáveis na ficha.
 {const P={it_pistola:12,it_revolver:6,it_fuzil_de_caca:4,it_submetralhadora:20,it_espingarda:6,it_fuzil_de_assalto:30,it_fuzil_de_precisao:1,it_metralhadora:50,
   it_espingarda_de_cano_duplo:2,it_lancador_de_granadas_portatil:1};

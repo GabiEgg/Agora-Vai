@@ -18,8 +18,10 @@ function origemDe(f){const o=byId('origens',f.origem);if(!o)return {o:null,per:[
 const elemPoder=(d,p)=>d.escolheElemento?(p&&p.escolha)||'':d.elemento;
 function modsDoItem(it){return (it.modsAplicadas||[]).map(id=>byId('modificacoes',id)).filter(Boolean)}
 const TIPOS_GERAIS=['acessorio','explosivo','operacional','medicamento','geral'];
+/* Item favorito (Ferramenta Favorita, Mochila de Utilidades, Ferramentas Paranormais): −I categoria. */
+const catFavOk=(it,r)=>(r.catFav||[]).some(x=>!x.tipos||x.tipos.includes(it.tipo));
 function catItem(it,r){const ms=modsDoItem(it);let c=+it.cat||0;let mald=0;ms.forEach(m=>{if(m.maldicao){c+=mald?1:2;mald++}else c+=1});
-  if(r){if(r.catRedGeral&&TIPOS_GERAIS.includes(it.tipo))c-=r.catRedGeral;if(it.favorita&&r.favorita)c-=r.favorita}
+  if(r){if(r.catRedGeral&&TIPOS_GERAIS.includes(it.tipo))c-=r.catRedGeral;if(it.favorita&&r.favorita)c-=r.favorita;if(it.catFav&&catFavOk(it,r))c-=1}
   return Math.max(0,c)}
 function espItem(it){const ms=modsDoItem(it);return Math.max(0,(+it.esp||0)+ms.reduce((s,m)=>s+((m.efeitos||{}).esp||0),0))}
 function aplicaMod(m,it){const a=m.aplica;if(m.id==='mod_aprimorado_acessorio'&&it.ref==='it_mochila_militar'&&regraOn('mochila_aprimorada'))return true;if(a==='arma')return it.tipo==='arma';if(a==='paranormal')return it.tipo==='paranormal';if(a==='corpo')return it.tipo==='arma'&&it.forma==='corpo';
@@ -173,7 +175,7 @@ function calc0(f){
   r.ritConcedidos=[...new Set(flags.flatMap(x=>(x.ritConcedido||[]).concat(x.ritConcedidoElem&&f.trilhaElemento?x.ritConcedidoElem[f.trilhaElemento]||[]:[])).concat(f.inventario.filter(i=>i.equipado&&i.ritConcedido).flatMap(i=>i.ritConcedido)))];
   r.ataqueOcultismo=flags.some(x=>x.ataqueOcultismo);r.gladiador=maxF('gladiador');r.critMaxFogo=flags.some(x=>x.critMaxFogo);
   r.furtivo=flags.some(x=>x.furtivo);r.ataqueEspecial=flags.some(x=>x.ataqueEspecial);r.perito=flags.some(x=>x.perito);r.peritoMax=2+flags.filter(x=>x.peritoExtra).length;
-  r.catRedGeral=maxF('catRedGeral');r.castExtra=flags.flatMap(x=>x.castExtra||[]);
+  r.catFav=flags.filter(x=>x.catFav).map(x=>({...x.catFav,fonte:x._fonte}));  r.catRedGeral=maxF('catRedGeral');r.castExtra=flags.flatMap(x=>x.castExtra||[]);
   r.flagelo=flags.filter(x=>x.flagelo).reduce((a,x)=>Math.min(a,x.flagelo),99);if(r.flagelo===99)r.flagelo=0;
   r.resistParHab=somaF('resistPar');r.peLimAcao=maxF('peLimAcao');
   r.rdHab=flags.filter(x=>x.rdTexto&&!(!x._afin&&flags.some(y=>y._afin&&y.rdTexto&&y._fonte===x._fonte+' (afinidade)'))).map(x=>x.rdTexto);
@@ -231,7 +233,7 @@ function calc0(f){
     if(sm.attrValor){const a=x.escolha||(x.escolheAttr||['FOR'])[0];attrV[a]=Math.max(attrV[a]||0,sm.attrValor)}});
     Object.entries(attrV).forEach(([a,v])=>{A[a]=(A[a]||0)+v;r.machucadoEf.push(`+${v} ${ATTR_NOME[a]} (enquanto machucado)`)})}
   // carga
-  r.esp=inv.reduce((s,i)=>{let e=espItem(i);if(flags.some(x=>x.cargaInt)&&e===0.5)e=0.25;return s+e*(+i.qtd||1)},0);
+  r.esp=inv.reduce((s,i)=>{let e=espItem(i);if(i.catFav&&(r.catFav||[]).some(x=>x.esp))e=Math.max(0,e-1);if(flags.some(x=>x.cargaInt)&&e===0.5)e=0.25;return s+e*(+i.qtd||1)},0);
   r.esp=Math.round(r.esp*100)/100;
   const forCarga=A.FOR+(flags.some(x=>x.cargaIntForca)?A.INT:0);
   r.carga=(forCarga>0?5*forCarga:2)+m('carga')+(flags.some(x=>x.cargaInt)?A.INT:0);
@@ -327,7 +329,7 @@ function calc0(f){
    r.ritCirc=[2,3,4].filter(k=>k<=r.circ||conh.some(x=>+x.circulo>=k)).map(k=>({c:k,usado:conh.filter(x=>+x.circulo>=k).length,max:vagas.filter(v=>v>=k).length}));
    r.ritCircLivre=!vagas.length;}
   r.patente=PATENTES[pIdx];
-  r.catUso=[1,2,3,4].map(k=>inv.filter(i=>catItem(i,r)===k).reduce((s,i)=>s+(+i.qtd||1),0));
+  r.catUso=[1,2,3,4].map(k=>inv.filter(i=>!i.foraLimite&&catItem(i,r)===k).reduce((s,i)=>s+(+i.qtd||1),0));
   // preço das maldições: atributos ligados aos itens amaldiçoados equipados
   const pm={};inv.forEach(it=>{if(!it.equipado&&it.tipo!=='arma')return;const els=[];if(it.tipo==='amaldicoado'&&it.elemento)els.push(it.elemento);
     modsDoItem(it).forEach(mm=>{if(mm.maldicao&&mm.elemento)els.push(mm.elemento)});
