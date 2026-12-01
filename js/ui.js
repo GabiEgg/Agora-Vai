@@ -151,10 +151,10 @@ function modsPanel(f,r){
   const auto=r.mods.filter(m=>m.fonte!=='Manual');
   return `<div class="sec"><div class="sec-h"><h2>Modificadores automáticos</h2><div class="row"><button class="btn sm" data-act="modAdd">+ Bônus permanente manual</button></div></div>
    ${auto.length?`<div class="chips">${modsAgrupados(auto).map(g=>`<span class="chip">${h(g.fonte)}: ${g.v} ${h(g.alvos)}</span>`).join('')}</div>`:'<p class="hint">Origens, trilhas, poderes, aliados e itens equipados com efeitos numéricos aparecem aqui e já entram nos cálculos.</p>'}
-   ${f.mods.map((m,i)=>modRow('f',i,m)).join('')}</div>`;
+   ${f.mods.length?`<h3 class="eyebrow" style="margin:10px 0 4px">Bônus permanentes manuais</h3>${f.mods.map((m,i)=>modRow('f',i,m)).join('')}${(()=>{const v=f.mods.filter(m=>+m.valor);return v.length?`<p class="hint" style="margin:4px 0 0">Valendo na ficha: ${modsAgrupados(v.map(m=>({...m,valor:+m.valor,fonte:'Manual'}))).map(g=>`${g.v} ${h(g.alvos)}`).join(' · ')}.</p>`:''})()}`:''}</div>`;
 }
 function modRow(scope,i,m){const at=scope==='f'?'f':'h';return `<div class="modrow"><select class="inp" data-${at}="mods.${i}.alvo" data-r>${modAlvos().map(([k,l])=>opt(k,l,m.alvo)).join('')}</select>
-  <input class="inp num" type="number" data-${at}="mods.${i}.valor" data-num value="${h(m.valor)}" aria-label="Valor"><button class="btn sm ghost danger" data-act="modDel" data-scope="${scope}" data-i="${i}" aria-label="Remover">✕</button></div>`}
+  <input class="inp num" type="number" inputmode="numeric" data-${at}="mods.${i}.valor" data-num data-r value="${h(m.valor)}" aria-label="Valor">${scope==='f'?`<button class="btn sm acc" data-act="modOk" aria-label="Aplicar bônus">Aplicar</button>`:''}<button class="btn sm ghost danger" data-act="modDel" data-scope="${scope}" data-i="${i}" aria-label="Remover">✕</button></div>`}
 function drawStar(){
   const el=document.getElementById('star');const f=F();if(!el||!f)return;const r=calc(f);
   const pos={AGI:-90,INT:-18,VIG:54,PRE:126,FOR:198};const R=38;

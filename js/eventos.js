@@ -256,6 +256,7 @@ document.addEventListener('click',e=>{
    case 'clearRolls':S.rolls=[];renderRolls();return;
    case 'rollsTgl':S.rollsAbertos=!S.rollsAbertos;renderRolls();return;
    case 'modAdd':f.mods.push({alvo:'defesa',valor:1});saveF();break;
+   case 'modOk':{const a=document.activeElement;if(a&&a.blur)a.blur();document.querySelectorAll('.modrow input[data-f]').forEach(el=>bindF(el));saveF();toast('Bônus aplicado na ficha.');break}
    case 'modDel':if(ds.scope==='f'){f.mods.splice(+ds.i,1);saveF()}else{hbCur().mods.splice(+ds.i,1);saveHB()}break;
    case 'pick':openPick(ds.type);return;
    case 'explorar':explorarAbrir(ds.t);return;

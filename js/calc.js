@@ -114,6 +114,7 @@ function calc0(f){
     else if(e.t==='nota'){if(e.v)ie.notas.push({v:String(e.v),fonte:e.fonte})}});
   const aliados=(f.aliados||[]).filter(a=>a.ativo&&a.ref).map(a=>({a,d:byId('aliados',a.ref)})).filter(x=>x.d);r.aliados=aliados;
   aliados.forEach(({a,d})=>{const b=d.bonusEf||{};add(b.mods,d.nome);if(b.per)Object.entries(b.per).forEach(([k,v])=>mods.push({alvo:'per:'+k,valor:v,fonte:d.nome}));if(b.deslocamento)mods.push({alvo:'deslocamento',valor:b.deslocamento,fonte:d.nome})});
+  add(f.mods,'Manual'); /* Bônus permanentes manuais (Dossiê → Modificadores) */
   if(regraOn('idade'))(f.desvantagens||[]).forEach(id=>{const dv=D.desvantagensIdade.find(x=>x.id===id);if(dv)add(dv.mods,dv.nome)});
   // bônus e efeitos ativos (aba Bônus)
   const ef={defesa:0,ataque:0,dano:0,margem:0,mult:0,pericias:0,attr:{},per:{},dadosPer:{},danoArma:[],danoArmaDist:[],rd:[],resistPar:0,testes:0,dt:0,testesAttr:{},desloc:0};
