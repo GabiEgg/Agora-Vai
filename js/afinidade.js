@@ -23,6 +23,7 @@ function fxDepoisRender(){
   const e=fxElemento();const b=document.body;
   if((b.dataset.elem||'')!==(e||''))b.dataset.elem=e||'';
   if(e==='energia')b.style.setProperty('--fx-energia',fxCorEnergia());else b.style.removeProperty('--fx-energia');
+  mtAplicarTema(e==='morte'?mtT():null);
   if(e!==FX.atual){fxParar();if(e)fxIniciar(e)}
   periAplicar();
 }
@@ -96,7 +97,7 @@ function mtPonto(r,s,W,H,t){const cx=W/2,cy=H/2;const x0=r.cx*W,y0=r.cy*H;const 
   const R=R0*Math.pow(1-s,1.15)+Math.min(W,H)*.06;const a=a0+s*r.giro;const w=Math.sin(s*14+r.fase+t*.8)*8*(1-s);
   return [cx+Math.cos(a)*(R+w),cy+Math.sin(a)*(R+w)]}
 function mtQuadro(ctx,W,H,t,dt,E){
-  const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'#2a2a2a');g.addColorStop(1,'#060606');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const mc=mtCores(mtT());const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,mc.c0);g.addColorStop(1,mc.c1);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   E.rastros.forEach((r,k)=>{if(r.atraso<0){r.atraso+=dt;return}
     if(r.p<1)r.p=Math.min(1,r.p+r.vel*dt);else{r.vida-=dt*.25;if(r.vida<=0){E.rastros[k]=mtNovo(r.i);return}}
     const N=Math.max(2,Math.round(r.p*(FX.leve?60:120)));ctx.globalAlpha=Math.max(0,r.vida);
@@ -106,9 +107,50 @@ function mtQuadro(ctx,W,H,t,dt,E){
     if(r.p<1){const [hx,hy]=mtPonto(r,r.p,W,H,t);ctx.fillStyle='#000';ctx.beginPath();ctx.arc(hx,hy,r.larg*.75,0,7);ctx.fill();
       for(let d=1;d<4;d++){const [x,y]=mtPonto(r,Math.max(0,r.p-d*.04),W,H,t);ctx.beginPath();ctx.ellipse(x,y+r.larg*.6+Math.sin(t*2+d)*4,r.larg*.18,r.larg*.4,0,0,7);ctx.fill()}}
     ctx.globalAlpha=1});
-  const hS=Math.min(W,H)*.5;const simb=fxCamadaFixa('mtSimb',W,H,(x)=>{x.shadowColor='rgba(0,0,0,.9)';x.shadowBlur=18;fxSimbolo(x,'morte',W/2,H/2,hS,{stroke:'#000',lw:58});x.shadowBlur=0;fxSimbolo(x,'morte',W/2,H/2,hS,{stroke:'#5a5a5a',lw:12})});
+  const hS=Math.min(W,H)*.5;const sc=mtCores(Math.round(mtT()*20)/20).simb;const simb=fxCamadaFixa('mtSimb'+sc,W,H,(x)=>{x.shadowColor='rgba(0,0,0,.9)';x.shadowBlur=18;fxSimbolo(x,'morte',W/2,H/2,hS,{stroke:'#000',lw:58});x.shadowBlur=0;fxSimbolo(x,'morte',W/2,H/2,hS,{stroke:sc,lw:12})});
   ctx.save();ctx.translate(W/2,H/2);ctx.rotate(Math.sin(t*.25)*.06);ctx.translate(-W/2,-H/2);fxPor(ctx,simb,W,H);ctx.restore();
 }
+
+/* ---------------- Morte: cor do tema (preto → verde floresta) e o símbolo nas Notas ---------------- */
+const mtT=()=>{const f=F();const v=f?+f.corMorte||0:0;return Math.max(0,Math.min(1,v))};
+const MT_DE={bg:[5,5,5],c0:[42,42,42],c1:[6,6,6],paper:[18,18,18],sunk:[11,11,11],line:[43,43,43],accent:[140,140,140],muted:[168,168,168],simb:[90,90,90]};
+const MT_ATE={bg:[18,58,34],c0:[46,107,64],c1:[12,39,22],paper:[14,42,25],sunk:[9,29,17],line:[47,92,61],accent:[111,191,127],muted:[169,201,176],simb:[86,160,104]};
+function mtCores(t){const o={};const hx=a=>'#'+a.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
+  for(const k in MT_DE){const a=MT_DE[k],b=MT_ATE[k];const c=a.map((v,i)=>v+(b[i]-v)*t);o[k]=hx(c);o[k+'_']=c.map(Math.round).join(',')}return o}
+const MT_VARS=['--bg','--paper','--sunk','--line','--accent','--muted','--focus'];
+function mtAplicarTema(t){const b=document.body;if(t==null||t<=0){MT_VARS.forEach(v=>b.style.removeProperty(v));return}
+  const c=mtCores(t);b.style.setProperty('--bg',c.bg);b.style.setProperty('--paper',`rgba(${c.paper_},.86)`);b.style.setProperty('--sunk',`rgba(${c.sunk_},.82)`);
+  b.style.setProperty('--line',c.line);b.style.setProperty('--accent',c.accent);b.style.setProperty('--muted',c.muted);b.style.setProperty('--focus',c.accent)}
+/* Glifos ao redor do anel (desenho próprio, no estilo dos sigilos). */
+const MT_GLIFOS=['M-30 -40 L30 -40 M0 -40 L0 40 M-25 10 L25 10','M-30 -30 C30 -50 30 10 -20 0 L30 40','M0 -45 L-30 30 L30 30 Z M0 0 L0 30','M-30 -40 L-30 40 M-30 0 C10 -30 40 0 10 30',
+  'M-30 -35 L30 -35 L-30 35 L30 35','M0 -45 C-40 -20 40 20 0 45 M-30 0 L30 0','M-25 -40 L25 -40 M-25 40 L25 40 M0 -40 C-30 0 30 0 0 40','M-35 20 C-20 -40 20 -40 35 20 M0 -20 L0 40',
+  'M-30 -40 L0 0 L30 -40 M0 0 L0 40','M-20 -40 C40 -40 40 0 -20 0 C40 0 40 40 -20 40 M-20 -40 L-20 40','M-35 -10 L35 -10 M-20 -40 L-20 40 M20 -40 L20 40','M0 -40 A35 35 0 1 1 -1 -40 M0 -40 L0 40',
+  'M-30 40 L0 -40 L30 40 M-18 10 L18 10','M-30 -40 C-30 40 30 40 30 -40','M-35 0 L35 0 M0 -40 L-25 0 L0 40 L25 0 Z','M-25 -40 L25 -10 L-25 20 L25 45'];
+function mtDialHtml(f){const t=mtT();const ang=t*2*Math.PI;const R=930;const kx=1000+Math.sin(ang)*R,ky=1000-Math.cos(ang)*R;
+  const circ=2*Math.PI*R;const glifos=MT_GLIFOS.map((d,i)=>{const a=i/MT_GLIFOS.length*360;return `<path d="${d}" transform="rotate(${a} 1000 1000) translate(1000 ${1000-845}) scale(1.35)"/>`}).join('');
+  const simb=FX_SIMB.morte.d.map(d=>`<path d="${d}"/>`).join('');
+  return `<figure class="mt-dial" data-mt-dial><svg viewBox="-60 -60 2120 2120" role="img" aria-label="Símbolo de Morte">
+   <g class="mt-traco" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="1000" cy="1000" r="${R}" stroke-width="22"/><circle cx="1000" cy="1000" r="760" stroke-width="22"/>
+    <g stroke-width="11">${glifos}</g>
+    <g stroke-width="40" transform="translate(1000 1000) scale(.72) translate(-1045 -1005)">${simb}</g></g>
+   <circle class="mt-prog" cx="1000" cy="1000" r="${R}" fill="none" stroke-width="30" stroke-dasharray="${circ*t} ${circ}" transform="rotate(-90 1000 1000)"/>
+   <circle class="mt-bola" cx="${kx}" cy="${ky}" r="62" tabindex="0" role="slider" aria-label="Cor do tema de Morte: preto até verde floresta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(t*100)}"/></svg>
+   <figcaption>Gire a bolinha pelo círculo: uma volta completa leva o tema de Morte do preto ao verde floresta. <b data-mt-pct>${Math.round(t*100)}%</b>${t>0?' <button class="btn sm ghost" data-act="mtZerar">Voltar ao preto</button>':''}</figcaption></figure>`}
+function mtAtualizarDial(t){const fig=document.querySelector('[data-mt-dial]');if(!fig)return;const R=930,ang=t*2*Math.PI;const bola=fig.querySelector('.mt-bola');
+  bola.setAttribute('cx',1000+Math.sin(ang)*R);bola.setAttribute('cy',1000-Math.cos(ang)*R);bola.setAttribute('aria-valuenow',Math.round(t*100));
+  fig.querySelector('.mt-prog').setAttribute('stroke-dasharray',`${2*Math.PI*R*t} ${2*Math.PI*R}`);const pc=fig.querySelector('[data-mt-pct]');if(pc)pc.textContent=Math.round(t*100)+'%'}
+function mtDefinir(t,salvar){const f=F();if(!f||(f._alheia&&!f._mestre))return;f.corMorte=Math.max(0,Math.min(1,t));mtAplicarTema(f.corMorte);mtAtualizarDial(f.corMorte);if(salvar){saveF(f);render()}}
+let _mtArr=null;
+function mtAngulo(svg,e){const r=svg.getBoundingClientRect();const x=e.clientX-(r.left+r.width/2),y=e.clientY-(r.top+r.height/2);let a=Math.atan2(x,-y)/(2*Math.PI);return a<0?a+1:a}
+document.addEventListener('pointerdown',e=>{const svg=e.target.closest&&e.target.closest('[data-mt-dial] svg');if(!svg)return;
+  /* Arrasta a partir da bolinha ou do anel; o valor acumula a volta (não pula de 100% para 0%). */
+  const a=mtAngulo(svg,e);const t=mtT();if(!e.target.classList.contains('mt-bola')){const d=Math.abs(a-(t%1));if(Math.min(d,1-d)>.12&&!(t>=.999&&a<.12))return}
+  e.preventDefault();svg.setPointerCapture&&svg.setPointerCapture(e.pointerId);_mtArr={svg,ult:a,t}});
+document.addEventListener('pointermove',e=>{if(!_mtArr)return;const a=mtAngulo(_mtArr.svg,e);let d=a-_mtArr.ult;if(d>.5)d-=1;if(d<-.5)d+=1;_mtArr.ult=a;_mtArr.t=Math.max(0,Math.min(1,_mtArr.t+d));mtDefinir(_mtArr.t,false)});
+document.addEventListener('pointerup',()=>{if(!_mtArr)return;const t=_mtArr.t;_mtArr=null;mtDefinir(t,true)});
+document.addEventListener('keydown',e=>{if(!(e.target.classList&&e.target.classList.contains('mt-bola')))return;const st={ArrowRight:.02,ArrowUp:.02,ArrowLeft:-.02,ArrowDown:-.02,Home:-1,End:1}[e.key];if(st==null)return;e.preventDefault();mtDefinir(mtT()+st,true);setTimeout(()=>{const b=document.querySelector('.mt-bola');b&&b.focus()},0)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-act="mtZerar"]'))mtDefinir(0,true)});
 
 /* ---------------- Conhecimento ---------------- */
 const SIG_ORD='ABCDEFGHIJKLMNOPQRSTUVWXYZ.,?!:;';
@@ -196,7 +238,7 @@ function fxBarra(f){if(!f||f._alheia||!FX_ELEM.includes(f.afinidade))return '';c
     ${en?`<label class="chk"><input type="checkbox" data-peri ${f.peripecias?'checked':''}> Peripécias do Anfitrião</label>
      <label class="chk">Cor <input type="color" data-cor-energia value="${h(fxCorEnergia())}" aria-label="Cor da Energia"></label>
      ${f.peripecias&&(S.peri[f.id]||[]).length?`<button class="btn sm ghost" data-act="periDesfazer">Desfazer peripécias</button>`:''}`:''}</div>`}
-function fxNotasExtra(f){if(!f||f.afinidade!=='energia')return '';
+function fxNotasExtra(f){if(f&&f.afinidade==='morte')return mtDialHtml(f);if(!f||f.afinidade!=='energia')return '';
   return `<figure class="anfitriao"><img src="img/anfitriao.webp" alt="O Anfitrião, figura de Energia de roupa listrada com luzes neon, agachado entre chamas roxas" onerror="this.closest('figure').classList.add('sem-img')"><figcaption>Pode-se dizer que eu sou o bode</figcaption></figure>`}
 document.addEventListener('change',e=>{const t=e.target;const f=F();if(!f||f._alheia)return;
   if(t.hasAttribute('data-fx-on')){f.fxOff=!t.checked;saveF(f);render()}
