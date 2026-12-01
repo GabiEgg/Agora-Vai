@@ -117,7 +117,9 @@ const mtT=()=>{const f=F();const v=f?+f.corMorte||0:0;return Math.max(0,Math.min
 const MT_DE=[236,236,236],MT_ATE=[63,170,85];
 const mtCor=t=>'#'+MT_DE.map((v,i)=>Math.round(v+(MT_ATE[i]-v)*t).toString(16).padStart(2,'0')).join('');
 const MT_PRETO=[8,8,8],MT_VERDE=[34,110,52];
-const mtGradCor=p=>'#'+MT_PRETO.map((v,i)=>Math.round(v+(MT_VERDE[i]-v)*p).toString(16).padStart(2,'0')).join('');
+const MT_BRANCO=[240,240,240];
+/* Gradiente: preto (esquerda) → verde floresta (meio) → branco (direita). */
+const mtGradCor=p=>{const [a,b,q]=p<=.5?[MT_PRETO,MT_VERDE,p*2]:[MT_VERDE,MT_BRANCO,(p-.5)*2];return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*q).toString(16).padStart(2,'0')).join('')};
 const mtHex=()=>{const f=F();return f&&/^#[0-9a-f]{6}$/i.test(f.corMorteHex||'')?f.corMorteHex:null};
 function mtAplicarTema(t){const b=document.body;const hx=t!=null?mtHex():null;if(hx){b.style.setProperty('--mt-texto',hx);return}
   if(t==null||t<=0){b.style.removeProperty('--mt-texto');return}b.style.setProperty('--mt-texto',mtCor(t))}
@@ -135,13 +137,13 @@ function mtDialHtml(f){const t=mtT();const ang=t*2*Math.PI;const R=930;const kx=
     <g stroke-width="11">${glifos}</g>
     <g stroke-width="40" transform="translate(1000 1000) scale(.72) translate(-1045 -1005)">${simb}</g></g>
    <circle class="mt-prog" cx="1000" cy="1000" r="${R}" fill="none" stroke-width="30" stroke-dasharray="${circ*t} ${circ}" transform="rotate(-90 1000 1000)"/>
-   <circle class="mt-centro" cx="1000" cy="1000" r="640" data-act="mtGrad" tabindex="0" role="button" aria-label="Abrir o gradiente de cor (preto a verde floresta)" aria-expanded="${!!S._mtGrad}"><title>Clique para escolher a cor no gradiente</title></circle>
+   <circle class="mt-centro" cx="1000" cy="1000" r="640" data-act="mtGrad" tabindex="0" role="button" aria-label="Abrir o gradiente de cor (preto, verde floresta e branco)" aria-expanded="${!!S._mtGrad}"><title>Clique para escolher a cor no gradiente</title></circle>
    <circle class="mt-bola" cx="${kx}" cy="${ky}" r="62" tabindex="0" role="slider" aria-label="Cor do texto das perícias e itens: até verde floresta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(t*100)}"/></svg>
    ${S._mtGrad?mtGradHtml():''}
    <figcaption>Gire a bolinha pelo círculo: uma volta completa deixa o texto das perícias e dos itens verde floresta. <b data-mt-pct>${Math.round(t*100)}%</b>${t>0||mtHex()?' <button class="btn sm ghost" data-act="mtZerar">Voltar à cor normal</button>':''} Clique no meio do símbolo para o gradiente.</figcaption></figure>`}
 function mtGradHtml(){const f=F();const p=f&&f.corMorteGrad!=null?+f.corMorteGrad:mtT();const cor=mtHex()||mtGradCor(p);
-  return `<div class="mt-grad"><div class="mt-grad-barra" data-mt-barra role="slider" tabindex="0" aria-label="Gradiente de preto a verde floresta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p*100)}"><span class="mt-grad-marca" style="left:${p*100}%"></span></div>
-    <div class="mt-grad-pe"><span>Preto</span><span class="mt-grad-amostra" style="background:${cor}"></span><code data-mt-hex>${cor}</code><span>Verde floresta</span></div></div>`}
+  return `<div class="mt-grad"><div class="mt-grad-barra" data-mt-barra role="slider" tabindex="0" aria-label="Gradiente de preto, verde floresta e branco" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p*100)}"><span class="mt-grad-marca" style="left:${p*100}%"></span></div>
+    <div class="mt-grad-pe"><span>Preto</span><span class="mt-grad-meio">Verde floresta</span><span>Branco</span></div><div class="mt-grad-pe" style="justify-content:center"><span class="mt-grad-amostra" style="background:${cor}"></span><code data-mt-hex>${cor}</code></div></div>`}
 function mtAtualizarDial(t){const fig=document.querySelector('[data-mt-dial]');if(!fig)return;const R=930,ang=t*2*Math.PI;const bola=fig.querySelector('.mt-bola');
   bola.setAttribute('cx',1000+Math.sin(ang)*R);bola.setAttribute('cy',1000-Math.cos(ang)*R);bola.setAttribute('aria-valuenow',Math.round(t*100));
   fig.querySelector('.mt-prog').setAttribute('stroke-dasharray',`${2*Math.PI*R*t} ${2*Math.PI*R}`);const pc=fig.querySelector('[data-mt-pct]');if(pc)pc.textContent=Math.round(t*100)+'%'}
