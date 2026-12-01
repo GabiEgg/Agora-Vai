@@ -1,4 +1,4 @@
-// Marcadores de página (brindes promocionais): origens, itens amaldiçoados, modificação e ritual.
+// Marcadores de página (brindes promocionais): origens, itens amaldiçoados, itens especiais, modificação e ritual.
 // Textos resumidos com nossas palavras; consulte o marcador para a redação completa.
 const {O,R,I}=require('./h');
 module.exports={
@@ -22,6 +22,9 @@ itens:[
  I('amaldicoado','Brinco da Possessão Energética',4,0.5,{elemento:'energia',unico:true,desc:'Brinco prateado de corrente. Vestindo, com a habilidade Poder Não Desejado (SaH): +5 PP e recupera +1 PP a cada ação de interlúdio dormir. Item único.'}),
  I('amaldicoado','Anel Espiral',3,0.5,{elemento:'morte',unico:true,desc:'Anel espiralado que distorce o tempo do disparo. Vestindo, ao atacar com arma de fogo: 2 PE para um disparo adicional, ou o disparo adicional sem gastar PE mas com metade do dano se acertar. Item único. (O marcador não diz o elemento; a espiral sugere Morte.)'}),
  I('amaldicoado','Faixas da Vidência (marcador)',3,1,{idSuf:'',elemento:'morte',mods:[{alvo:'esquiva',valor:10}],desc:'Versão do marcador de página (diferente da do AS#05). Faixa de tecido com símbolos de Morte. O usuário fica cego para alvos além de alcance médio. Dentro do médio: nunca fica desprevenido, +10 em testes de resistência e +10 na Defesa quando esquiva. Uma vez por cena de investigação, 2 PE para um vislumbre do passado: +5 para procurar pistas. (Categoria e espaços não aparecem no marcador; ajuste se precisar.)'}),
+ I('explosivo','Nebulosa',3,0.5,{dano:'16d6',tipoDano:'Perfuração + Fogo',desc:'Granada de pinha escura com um emoji amarelo sorridente pintado. Empunhe e use uma ação padrão para arremessá-la num ponto em alcance médio: raio de 6m, 16d6 de dano, metade perfuração e metade fogo (Reflexos DT Agi reduz à metade).'}),
+ I('geral','Decodificador de Senhas',3,1,{desc:'Utensílio especial criado por Samuel para ajudar Rubens a entrar nos domínios do Anfitrião. Em testes de hackear para obter uma senha, em vez de fazer o teste, gaste uma ação completa e role 1d4: par, consegue a senha; ímpar, precisa tentar de novo. Dois ímpares seguidos: o aparelho precisa ser reiniciado com uma ação completa; ao reiniciar, role 1d4 e, se sair ímpar, ele para de funcionar.'}),
+ I('geral','Violão do Fernando',2,2,{desc:'Utensílio especial: um violão comum com um forte recado sobre viver correndo riscos. Se for treinado em Artes, numa cena de interlúdio pode gastar uma ação para relaxar enquanto toca: todos os outros personagens na cena que puderem ouvir a música recebem uma ação de interlúdio adicional.'}),
 ],
 modificacoes:[
  {id:'mod_cano_dispersante',nome:'Cano Dispersante',aplica:'lancachamas',desc:'Só para lança-chamas: em vez de uma linha de 1,5m em alcance curto, atinge todos os seres num cone de 9m (um teste de ataque contra a Defesa de cada um). Além do dano, os atingidos ficam em chamas.',efeitos:{}},
