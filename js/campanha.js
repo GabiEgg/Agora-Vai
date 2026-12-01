@@ -93,10 +93,10 @@ function regrasCampanhaHtml(){
   if(!(S.conta&&S.conta.usuario))return alvoRegrasHtml();
   const jog=(S.mesas||[]).filter(m=>m.papel!=='mestre');const mest=(S.mesas||[]).filter(m=>m.papel==='mestre');
   if(jog.length&&(!S._regrasBusca||Date.now()-S._regrasBusca>15000))buscarRegrasJogador().then(()=>{if(S.view==='mesa')render()});
-  const linhas=jog.map(m=>{const r=(S.regrasMesa||{})[m.id];const ags=Object.values(realFichas()).filter(f=>f.mesa===m.id&&modoRegras(f)==='campanha');
+  const linhas=jog.map(m=>{const r=(S.regrasMesa||{})[m.id];const naMesa=Object.values(realFichas()).filter(f=>f.mesa===m.id);const ags=naMesa.filter(f=>modoRegras(f)==='campanha');const outros=naMesa.filter(f=>modoRegras(f)!=='campanha');
     const st=!r?'<span class="chip">verificando…</span>':!r.cfg?'<span class="chip">mestre ainda não publicou</span>':'<span class="chip ok">publicadas pelo mestre</span>';
     return `<div class="row regras-camp"><span style="flex:1 1 200px"><b>${h(m.nome)}</b> <span class="hint">mestre ${h(m.mestre)}</span> ${st}</span>
-      <span class="hint" style="flex:1 1 220px">${ags.length?'Seguem estas regras: '+ags.map(f=>'<b>'+h(f.nome||'sem nome')+'</b>').join(', '):'Nenhum agente seu nesta campanha.'}</span>
+      <span class="hint" style="flex:1 1 220px">${!naMesa.length?'Nenhum agente seu nesta campanha.':[ags.length?'Seguem estas regras: '+ags.map(f=>'<b>'+h(f.nome||'sem nome')+'</b>').join(', '):'',outros.length?'Na campanha, mas com outras regras: '+outros.map(f=>'<b>'+h(f.nome||'sem nome')+'</b> ('+(modoRegras(f)==='propria'?'próprias':'gerais')+')').join(', ')+'. Para seguir as do mestre, mude o campo <b>Regras</b> no Dossiê.':''].filter(Boolean).join(' · ')}</span>
       <button class="btn sm ghost" data-act="regrasSync" data-id="${h(m.id)}" ${r&&!r.cfg?'disabled':''} title="Copia as regras do mestre para as suas regras gerais (afeta agentes sem campanha)">Copiar para as gerais</button></div>`}).join('');
   return `${jog.length?`<div class="card" style="margin-bottom:12px"><h4>Regras das suas campanhas</h4><p class="hint">Cada agente ligado a uma campanha usa sozinho os livros, as regras opcionais e as automações do mestre dela, sempre atualizados. Agentes sem campanha usam as regras gerais abaixo. Para um agente da campanha usar outras regras, mude o campo <b>Regras</b> no Dossiê dele. Pacotes de homebrew não são copiados.</p>${linhas}</div>`:''}
    ${alvoRegrasHtml()}`;
