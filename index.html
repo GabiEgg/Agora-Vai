@@ -326,7 +326,7 @@ body[data-elem]:not([data-elem=""]) .wrap{position:relative;z-index:1}
 body[data-elem]:not([data-elem=""]){color-scheme:dark}
 body[data-elem]:not([data-elem=""]) .sheet{-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
 body[data-elem="sangue"]{--bg:#0c0102;--paper:rgba(28,7,9,.74);--sunk:rgba(20,4,6,.72);--ink:#f6e3e4;--muted:#c79a9e;--line:#4c1419;--accent:#d61f2f;--accent-ink:#fff1f2;--focus:#ff5a68}
-body[data-elem="morte"]{--bg:#050505;--paper:rgba(18,18,18,.86);--sunk:rgba(11,11,11,.82);--ink:#ececec;--muted:#a8a8a8;--line:#2b2b2b;--accent:#8c8c8c;--accent-ink:#050505;--focus:#cfcfcf}
+body[data-elem="morte"]{--bg:#050505;--paper:rgba(18,18,18,.74);--sunk:rgba(11,11,11,.72);--ink:#ececec;--muted:#a8a8a8;--line:#2b2b2b;--accent:#8c8c8c;--accent-ink:#050505;--focus:#cfcfcf}
 body[data-elem="conhecimento"]{--bg:#0f0b02;--paper:rgba(27,21,5,.74);--sunk:rgba(19,15,3,.72);--ink:#f7eccb;--muted:#c9b57a;--line:#4a3b10;--accent:#e9b93a;--accent-ink:#1a1405;--focus:#ffd45c}
 body[data-elem="energia"]{--fx-energia:#a855f7;--bg:#08040f;--paper:rgba(20,11,34,.74);--sunk:rgba(14,7,24,.72);--ink:#f1e8ff;--muted:#b9a5d8;--line:color-mix(in srgb,var(--fx-energia) 30%,#1e1530);--accent:var(--fx-energia);--accent-ink:#0b0612;--focus:var(--fx-energia)}
 body[data-elem]:not([data-elem=""]){background:var(--bg)}
@@ -617,8 +617,9 @@ body.janela .jan-pop{display:flex!important}body.janela .jan-pop[hidden]{display
 .sel-ver{flex-wrap:nowrap;gap:6px}.sel-ver select{flex:1 1 auto;min-width:0}
 .explorar{display:grid;gap:10px}.explorar-c.on{outline:2px solid var(--acc,currentColor)}.explorar-c .dica-h b{font-size:16px}
 .mt-dial{margin:16px auto 4px;max-width:340px;text-align:center}.mt-dial svg{width:100%;height:auto;display:block;touch-action:none;user-select:none}
-.mt-traco{stroke:var(--accent);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--accent) 55%,transparent));transition:stroke .3s}
-.mt-prog{stroke:#3f9a55;opacity:.85}.mt-bola{fill:var(--ink);stroke:var(--accent);stroke-width:18;cursor:grab;filter:drop-shadow(0 0 10px var(--accent))}.mt-bola:active{cursor:grabbing}.mt-bola:focus-visible{outline:none;stroke:var(--focus);stroke-width:30}
+.mt-traco{stroke:var(--mt-texto,var(--accent));filter:drop-shadow(0 0 6px color-mix(in srgb,var(--mt-texto,var(--accent)) 55%,transparent));transition:stroke .3s}
+body[data-elem="morte"] .per-tbl tbody td,body[data-elem="morte"] .items .item-row,body[data-elem="morte"] .items .item-row .meta{color:var(--mt-texto,inherit)}
+.mt-prog{stroke:#3f9a55;opacity:.85}.mt-bola{fill:var(--ink);stroke:var(--mt-texto,var(--accent));stroke-width:18;cursor:grab;filter:drop-shadow(0 0 10px var(--accent))}.mt-bola:active{cursor:grabbing}.mt-bola:focus-visible{outline:none;stroke:var(--focus);stroke-width:30}
 .mt-dial figcaption{font-size:13px;color:var(--muted);margin-top:6px}
 </style>
 

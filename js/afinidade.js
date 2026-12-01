@@ -97,7 +97,7 @@ function mtPonto(r,s,W,H,t){const cx=W/2,cy=H/2;const x0=r.cx*W,y0=r.cy*H;const 
   const R=R0*Math.pow(1-s,1.15)+Math.min(W,H)*.06;const a=a0+s*r.giro;const w=Math.sin(s*14+r.fase+t*.8)*8*(1-s);
   return [cx+Math.cos(a)*(R+w),cy+Math.sin(a)*(R+w)]}
 function mtQuadro(ctx,W,H,t,dt,E){
-  const mc=mtCores(mtT());const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,mc.c0);g.addColorStop(1,mc.c1);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);g.addColorStop(0,'#2a2a2a');g.addColorStop(1,'#060606');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
   E.rastros.forEach((r,k)=>{if(r.atraso<0){r.atraso+=dt;return}
     if(r.p<1)r.p=Math.min(1,r.p+r.vel*dt);else{r.vida-=dt*.25;if(r.vida<=0){E.rastros[k]=mtNovo(r.i);return}}
     const N=Math.max(2,Math.round(r.p*(FX.leve?60:120)));ctx.globalAlpha=Math.max(0,r.vida);
@@ -107,20 +107,16 @@ function mtQuadro(ctx,W,H,t,dt,E){
     if(r.p<1){const [hx,hy]=mtPonto(r,r.p,W,H,t);ctx.fillStyle='#000';ctx.beginPath();ctx.arc(hx,hy,r.larg*.75,0,7);ctx.fill();
       for(let d=1;d<4;d++){const [x,y]=mtPonto(r,Math.max(0,r.p-d*.04),W,H,t);ctx.beginPath();ctx.ellipse(x,y+r.larg*.6+Math.sin(t*2+d)*4,r.larg*.18,r.larg*.4,0,0,7);ctx.fill()}}
     ctx.globalAlpha=1});
-  const hS=Math.min(W,H)*.5;const sc=mtCores(Math.round(mtT()*20)/20).simb;const simb=fxCamadaFixa('mtSimb'+sc,W,H,(x)=>{x.shadowColor='rgba(0,0,0,.9)';x.shadowBlur=18;fxSimbolo(x,'morte',W/2,H/2,hS,{stroke:'#000',lw:58});x.shadowBlur=0;fxSimbolo(x,'morte',W/2,H/2,hS,{stroke:sc,lw:12})});
+  const hS=Math.min(W,H)*.5;const simb=fxCamadaFixa('mtSimb',W,H,(x)=>{x.shadowColor='rgba(0,0,0,.9)';x.shadowBlur=18;fxSimbolo(x,'morte',W/2,H/2,hS,{stroke:'#000',lw:58});x.shadowBlur=0;fxSimbolo(x,'morte',W/2,H/2,hS,{stroke:'#5a5a5a',lw:12})});
   ctx.save();ctx.translate(W/2,H/2);ctx.rotate(Math.sin(t*.25)*.06);ctx.translate(-W/2,-H/2);fxPor(ctx,simb,W,H);ctx.restore();
 }
 
 /* ---------------- Morte: cor do tema (preto → verde floresta) e o símbolo nas Notas ---------------- */
 const mtT=()=>{const f=F();const v=f?+f.corMorte||0:0;return Math.max(0,Math.min(1,v))};
-const MT_DE={bg:[5,5,5],c0:[42,42,42],c1:[6,6,6],paper:[18,18,18],sunk:[11,11,11],line:[43,43,43],accent:[140,140,140],muted:[168,168,168],simb:[90,90,90]};
-const MT_ATE={bg:[18,58,34],c0:[46,107,64],c1:[12,39,22],paper:[14,42,25],sunk:[9,29,17],line:[47,92,61],accent:[111,191,127],muted:[169,201,176],simb:[86,160,104]};
-function mtCores(t){const o={};const hx=a=>'#'+a.map(v=>Math.round(v).toString(16).padStart(2,'0')).join('');
-  for(const k in MT_DE){const a=MT_DE[k],b=MT_ATE[k];const c=a.map((v,i)=>v+(b[i]-v)*t);o[k]=hx(c);o[k+'_']=c.map(Math.round).join(',')}return o}
-const MT_VARS=['--bg','--paper','--sunk','--line','--accent','--muted','--focus'];
-function mtAplicarTema(t){const b=document.body;if(t==null||t<=0){MT_VARS.forEach(v=>b.style.removeProperty(v));return}
-  const c=mtCores(t);b.style.setProperty('--bg',c.bg);b.style.setProperty('--paper',`rgba(${c.paper_},.86)`);b.style.setProperty('--sunk',`rgba(${c.sunk_},.82)`);
-  b.style.setProperty('--line',c.line);b.style.setProperty('--accent',c.accent);b.style.setProperty('--muted',c.muted);b.style.setProperty('--focus',c.accent)}
+/* O anel muda só a cor do texto das perícias e dos itens (o fundo continua preto). */
+const MT_DE=[236,236,236],MT_ATE=[63,170,85];
+const mtCor=t=>'#'+MT_DE.map((v,i)=>Math.round(v+(MT_ATE[i]-v)*t).toString(16).padStart(2,'0')).join('');
+function mtAplicarTema(t){const b=document.body;if(t==null||t<=0){b.style.removeProperty('--mt-texto');return}b.style.setProperty('--mt-texto',mtCor(t))}
 /* Glifos ao redor do anel (desenho próprio, no estilo dos sigilos). */
 const MT_GLIFOS=['M-30 -40 L30 -40 M0 -40 L0 40 M-25 10 L25 10','M-30 -30 C30 -50 30 10 -20 0 L30 40','M0 -45 L-30 30 L30 30 Z M0 0 L0 30','M-30 -40 L-30 40 M-30 0 C10 -30 40 0 10 30',
   'M-30 -35 L30 -35 L-30 35 L30 35','M0 -45 C-40 -20 40 20 0 45 M-30 0 L30 0','M-25 -40 L25 -40 M-25 40 L25 40 M0 -40 C-30 0 30 0 0 40','M-35 20 C-20 -40 20 -40 35 20 M0 -20 L0 40',
@@ -135,8 +131,8 @@ function mtDialHtml(f){const t=mtT();const ang=t*2*Math.PI;const R=930;const kx=
     <g stroke-width="11">${glifos}</g>
     <g stroke-width="40" transform="translate(1000 1000) scale(.72) translate(-1045 -1005)">${simb}</g></g>
    <circle class="mt-prog" cx="1000" cy="1000" r="${R}" fill="none" stroke-width="30" stroke-dasharray="${circ*t} ${circ}" transform="rotate(-90 1000 1000)"/>
-   <circle class="mt-bola" cx="${kx}" cy="${ky}" r="62" tabindex="0" role="slider" aria-label="Cor do tema de Morte: preto até verde floresta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(t*100)}"/></svg>
-   <figcaption>Gire a bolinha pelo círculo: uma volta completa leva o tema de Morte do preto ao verde floresta. <b data-mt-pct>${Math.round(t*100)}%</b>${t>0?' <button class="btn sm ghost" data-act="mtZerar">Voltar ao preto</button>':''}</figcaption></figure>`}
+   <circle class="mt-bola" cx="${kx}" cy="${ky}" r="62" tabindex="0" role="slider" aria-label="Cor do texto das perícias e itens: até verde floresta" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(t*100)}"/></svg>
+   <figcaption>Gire a bolinha pelo círculo: uma volta completa deixa o texto das perícias e dos itens verde floresta. <b data-mt-pct>${Math.round(t*100)}%</b>${t>0?' <button class="btn sm ghost" data-act="mtZerar">Voltar à cor normal</button>':''}</figcaption></figure>`}
 function mtAtualizarDial(t){const fig=document.querySelector('[data-mt-dial]');if(!fig)return;const R=930,ang=t*2*Math.PI;const bola=fig.querySelector('.mt-bola');
   bola.setAttribute('cx',1000+Math.sin(ang)*R);bola.setAttribute('cy',1000-Math.cos(ang)*R);bola.setAttribute('aria-valuenow',Math.round(t*100));
   fig.querySelector('.mt-prog').setAttribute('stroke-dasharray',`${2*Math.PI*R*t} ${2*Math.PI*R}`);const pc=fig.querySelector('[data-mt-pct]');if(pc)pc.textContent=Math.round(t*100)+'%'}
