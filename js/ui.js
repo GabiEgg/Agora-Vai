@@ -195,6 +195,8 @@ function paneHab(f,r){
       const outras=cat('trilhas').filter(tr=>tr.classe===c.id&&tr.id!==f.trilha&&(tr.habilidades||[]).length);
       o2+=`<label class="fld"><span>Escolha</span><select class="inp" data-habesc="${h(k)}">${opt('',`Um poder de ${c.nome} (padrão)`,esc)}${outras.map(tr=>opt('trilha:'+tr.id,`${tr.nome}: ${tr.habilidades[0].nome}`,esc)).join('')}</select></label>
        <p class="hint">${r.versHab?`Você recebeu ${h(r.versHab.x.nome)}, da trilha ${h(r.versHab.t.nome)} (aparece na seção Trilha).`:`Conta como +1 poder no limite de poderes.`}</p>`}
+    if(dono.id==='piloto_drone'&&x.aliado==='drone'){const tem=f.inventario.filter(droneItem);
+      o2+=`<div class="row" style="flex-wrap:wrap;gap:6px">${tem.length?`<span class="hint">Drone no inventário: ${tem.map(d=>h(d.nome)+(d.equipado?' (equipado, nos Aliados)':' (equipe para virar aliado)')).join(', ')}.</span>`:''}${!tem.length||(r.droneLivres2&&tem.length<2)?`<button class="btn sm acc" data-act="droneReceber">${tem.length?'Receber 2º drone (Mestre dos Drones)':'Receber o drone'}</button>`:''}</div>`}
     if(MONSTRO_ACAO[dono.id]&&dono===r.t&&x===(dono.habilidades||[])[0]){const feito=(f.bonus||[]).find(b=>b.monstro);const e=f.trilhaElemento;
       o2+=!e?`<p class="hint">Escolha o elemento da trilha no Dossiê para fazer o ritual diário.</p>`
         :`<div class="row monstro-dia" style="flex-wrap:wrap;gap:6px;align-items:center"><button class="btn sm acc" data-act="monstroDia" title="Ação completa consumindo um componente de ${h(ELEM[e])}">${dono.id==='monstruoso'&&r.nTrilha>=4?(feito?'Reaplicar':'Ativar')+' efeitos permanentes (Ser Aterrorizante)':(feito?'Refazer':'Fazer')+': '+h(MONSTRO_ACAO[dono.id])} (${h(ELEM[e])})</button>${feito?`<span class="badge ok">${feito.dur==='perm'?'Ativo':'Feito hoje'}</span><button class="btn sm ghost" data-act="rmBonus" data-id="${h(feito.uid)}">Encerrar</button>`:'<span class="hint">Sem o ritual de hoje: efeitos de fome e sede.</span>'}</div>`}
@@ -368,6 +370,7 @@ function itemRow(it,i,f,r){const open=S.open[it.uid];const arma=it.tipo==='arma'
     ${fld('Quantidade',numInp(b+'qtd',it.qtd))}
     ${arma?fld('Dano',inp(b+'dano',it.dano))+fld('Crítico',inp(b+'critico',it.critico))+fld('Alcance',`<select class="inp" data-f="${b}alcance" data-r>${opt('','—',it.alcance)}${Object.entries(ALCANCE).map(([k,v])=>opt(k,v,it.alcance)).join('')}</select>`)+fld('Forma',`<select class="inp" data-f="${b}forma" data-r>${[['corpo','Corpo a corpo'],['fogo','Arma de fogo'],['disparo','Disparo']].map(([k,v])=>opt(k,v,it.forma)).join('')}</select>`)+fld('Tipo de dano',inp(b+'tipoDano',it.tipoDano))+fld('Bônus de ataque',numInp(b+'atkBonus',it.atkBonus||0)):''}
     ${it.tipo==='protecao'?fld('Defesa',numInp(b+'defesa',it.defesa)):''}
+    ${droneItem(it)?droneEditor(it,i,b,f,r):''}
     <label class="row span2" style="gap:6px;font-size:13px"><input type="checkbox" data-f="${b}foraLimite" data-r ${it.foraLimite?'checked':''}> Não conta no limite de categoria (item emprestado, da missão, presente do mestre…)</label>
     ${(r.catFav||[]).length?(()=>{const ok=catFavOk(it,r);const marcados=f.inventario.filter(x=>x.catFav).length;const fontes=r.catFav.map(x=>x.fonte).join(', ');
       return `<label class="row span2" style="gap:6px;font-size:13px"><input type="checkbox" data-f="${b}catFav" data-r ${it.catFav?'checked':''} ${ok?'':'disabled'}> Item favorito: categoria −I${r.catFav.some(x=>x.esp)?' e −1 espaço':''} <span class="hint">(${h(fontes)}${ok?'':'; só itens paranormais'})</span></label>${marcados>r.catFav.length&&it.catFav?`<p class="warnline span2" style="margin:0">${marcados} itens marcados como favoritos, mas suas habilidades permitem ${r.catFav.length}.</p>`:''}${it.catFav&&arma&&r.catFav.every(x=>!x.tipos)?'<p class="hint span2" style="margin:0">O texto do livro exclui armas: combine com o mestre.</p>':''}`})():''}
@@ -404,11 +407,27 @@ function efItemEditor(it,i,b){const l=it.efeitos||[];const q=it.efQuando||'equip
     ${l.map((e,k)=>`<div class="row ef-linha" style="gap:6px;flex-wrap:wrap"><select class="inp sm" data-f="${b}efeitos.${k}.t" data-r aria-label="Tipo de efeito">${Object.entries(EF_ITEM).map(([t,d])=>opt(t,d.l,e.t)).join('')}</select>${chave(e,k)}${val(e,k)}<span class="hint">${h(efItemTxt(e))}</span><button class="btn sm ghost danger" data-act="efRm" data-i="${i}" data-k="${k}" aria-label="Remover efeito">✕</button></div>`).join('')}
     <div class="row"><button class="btn sm" data-act="efAdd" data-i="${i}">+ Efeito</button><span class="hint">Ex.: Colar de Ossos → “Custo de rituais · Morte · −1” e “Dano de rituais · Morte · +1d”, com “Um OU outro”. Valores negativos reduzem. Em dano, “+1d” soma um dado igual ao da arma ou ritual; “1d6” ou “2” somam como extra.</span></div></div>`}
 
+/* Drone: tipos escolhidos no item (cada um além do primeiro é uma modificação: +I categoria, menos as gratuitas do Piloto de Drone). */
+function droneEditor(it,i,b,f,r){const tipos=it.droneTipos||[];const livres=it.droneSegundo?r.droneLivres2:r.droneLivres;const mods=Math.max(0,tipos.length-1);
+  return `<div class="fld span4"><span>Tipos do drone (${tipos.length})</span><div class="checks">${Object.entries(DRONE_TIPOS).map(([k,d])=>`<label title="${h(d.bonus)}${d.acao?' · '+d.acao.pe+' PE: '+h(d.acao.nome):''}"><input type="checkbox" data-act="droneTipo" data-i="${i}" data-id="${k}" ${tipos.includes(k)?'checked':''}> ${h(d.nome)}</label>`).join('')}</div>
+   <span class="hint">O primeiro tipo vem com o drone; cada outro é uma modificação (+I categoria).${livres?` Piloto de Drone: ${livres} modificaç${livres>1?'ões':'ão'} sem aumentar a categoria (${Math.min(mods,livres)} usada${Math.min(mods,livres)===1?'':'s'}).`:''}${mods>livres&&livres?` ${mods-livres} além das gratuitas.`:''}</span>
+   ${tipos.includes('utilitario')?`<label class="fld" style="max-width:260px"><span>Perícia do Utilitário (+1d20)</span><select class="inp" data-f="${b}droneUtil" data-r>${opt('','Escolha…',it.droneUtil)}${pericias().map(p=>opt(p.id,p.nome,it.droneUtil)).join('')}</select></label>`:''}
+   ${r.droneLivres2&&f.inventario.filter(droneItem).length>1?`<label class="row" style="gap:6px;font-size:13px"><input type="checkbox" data-f="${b}droneSegundo" data-r ${it.droneSegundo?'checked':''}> Este é o 2º drone (Mestre dos Drones: 3 modificações gratuitas)</label>`:''}</div>`}
+/* Aliados: drones equipados aparecem aqui com o que somam e os botões das habilidades de cada tipo. */
+function droneAliados(f,r){const ds=f.inventario.map((it,i)=>[it,i]).filter(([it])=>droneItem(it));if(!ds.length)return '';
+  return `<div class="cards">${ds.map(([it,i])=>{const tipos=(it.droneTipos||[]).filter(k=>DRONE_TIPOS[k]);
+    return `<div class="card npc ${it.equipado?'on':''}"><h4>${h(it.nome)} <span class="badge">do inventário</span>${tipos.map(k=>`<span class="badge acc">${h(DRONE_TIPOS[k].nome)}</span>`).join('')}</h4>
+     ${it.equipado?(tipos.length?`<ul style="margin:4px 0;padding-left:18px">${tipos.map(k=>{const d=DRONE_TIPOS[k];return `<li>${h(d.nome)}: ${h(d.bonus)}${k==='utilitario'?(it.droneUtil?` (${h(perNome(it.droneUtil))})`:' <i>(escolha a perícia no item)</i>'):''}</li>`}).join('')}</ul>
+       <div class="row" style="flex-wrap:wrap;gap:6px">${tipos.filter(k=>DRONE_TIPOS[k].acao).map(k=>{const a=DRONE_TIPOS[k].acao;return `<button class="btn sm" data-act="droneAcao" data-i="${i}" data-id="${k}">${h(DRONE_TIPOS[k].nome)}: ${h(a.nome)} (−${a.pe} ${r.det?'PD':'PE'})</button>`}).join('')}</div>`
+       :'<p class="hint">Escolha os tipos do drone em Inventário → Detalhes.</p>'):'<p class="hint">Equipe o drone no Inventário para ele virar aliado e somar os bônus.</p>'}
+     <p class="hint" style="margin:0">Câmera: Investigação e Percepção à distância. Consertar: 1 ação de interlúdio (com as peças); novo: 2 ações.</p></div>`}).join('')}</div>`}
+
 /* ---------- Aliados & NPCs ---------- */
 function paneAliados(f,r){
   const al=f.aliados||[];
   return `<div class="sec"><div class="sec-h"><h2>Aliados & NPCs</h2><div class="row"><button class="btn acc sm" data-act="pick" data-type="aliados">+ Aliado do catálogo</button><button class="btn sm" data-act="npcNovo">+ NPC personalizado</button></div></div>
    <p class="hint">Marque um aliado como <b>ativo</b> para somar o bônus dele à ficha (perícias treinadas, dados extras, deslocamento). NPCs têm PV próprios com o mesmo campo de dano: digite −10 e aperte Enter.</p>
+   ${droneAliados(f,r)}
    ${al.length?`<div class="cards">${al.map((a,i)=>npcCard(a,i,f,r)).join('')}</div>`:'<div class="empty">Nenhum aliado ou NPC. Adicione um do catálogo (Acólito, Socorrista, Mascarados, Pássaros…) ou crie um NPC do zero.</div>'}</div>`;
 }
 function npcCard(a,i,f,r){const d=a.ref?byId('aliados',a.ref):null;const b=`aliados.${i}.`;const open=S.open[a.uid];

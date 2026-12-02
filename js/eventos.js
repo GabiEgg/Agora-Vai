@@ -327,6 +327,13 @@ document.addEventListener('click',e=>{
        toast(`“${r.nome}” removido da ficha de ${fa.nome}.`);render()}).catch(e=>toast(e.message||'Não foi possível remover.'));return}
    case 'rmMod':f.inventario[+ds.i].modsAplicadas.splice(+ds.k,1);saveF();break;
    case 'usarItem':usarItem(f,+ds.i);break;
+   case 'droneReceber':{const base=byId('itens','it_drone_de_combate_tatico');const n=f.inventario.filter(droneItem).length;
+     const it={uid:uid(),ref:base?base.id:null,nome:n?'Drone de combate tático (2º)':(base?base.nome:'Drone de combate tático'),tipo:'operacional',cat:base?+base.cat:3,esp:base?+base.esp:2,qtd:1,equipado:true,aliado:true,desc:base?base.desc:'',droneTipos:[],foraLimite:true,droneSegundo:!!n,mods:[],modsAplicadas:[]};
+     f.inventario.push(it);S.open[it.uid]=true;saveF();toast('Drone no inventário e equipado (não conta no limite de categoria, pois veio da trilha). Escolha os tipos em Inventário → Detalhes.',6000);break}
+   case 'droneAcao':{const it=f.inventario[+ds.i];const d=DRONE_TIPOS[ds.id];if(!it||!d||!d.acao)return;const a=d.acao;if(gastarPE(f,a.pe,`${it.nome}: ${d.nome}`)===false)return;saveF();const r=calc(f);
+     if(a.dano){rollDano(`${it.nome} (${d.nome}): dano`,a.dano,r.A,{tipos:['balístico'],origem:it.nome,autor:f.nome})}
+     else if(a.cura){const v=rollExpr(a.cura,r.A);pushRoll({t:`${it.nome} (${d.nome}): cura`,v:v.total,d:v.txt,acts:[{l:'Aplicar em mim',a:'curaEmMim',v:v.total}]})}
+     else toast(`${it.nome} (${d.nome}): ${a.nome} · −${a.pe} ${r.det?'PD':'PE'}`,5000);break}
    case 'monstroDia':{const r=calc(f);const t=r.t;const e=f.trilhaElemento;if(!t||!MONSTRO_ACAO[t.id]||!e)return;const n=Math.max(1,r.nTrilha);
      const o=monstroDiario(t.id,e,n,r.A);const perm=t.id==='monstruoso'&&n>=4;const nome=perm?`Ser Aterrorizante (${ELEM[e]}): efeitos permanentes`:`${MONSTRO_ACAO[t.id]} (${ELEM[e]})`;const msgs=[nome];
      f.bonus=(f.bonus||[]).filter(b=>!b.monstro);
@@ -431,6 +438,7 @@ document.addEventListener('change',e=>{
      case 'forma':{f.formaSuprema=t.checked;if(t.checked){perderSan(f,6);const r=calc(f);f.pv=Math.min(r.pvMax,(f.pv??r.pvMax)+20);f.pe=Math.min(r.peMax,(f.pe??r.peMax)+10);toast('Forma suprema: −6 SAN, +20 PV, +10 PE, +10 Defesa.')}
        else{const r=calc(f);if((f.pv??r.pvMax)<=20){f.pv=0;toast('Forma suprema desfeita: ficou com 0 PV e morrendo.')}else if(f.pv!=null)f.pv-=20;if(f.pe!=null)f.pe=Math.max(0,f.pe-10)}saveF();break}
      case 'imgTodos':{const it=f.inventario[+ds.i];if(t.checked&&it.img)S.cfg.imgs[it.ref]=it.img;else delete S.cfg.imgs[it.ref];saveCfg();break}
+     case 'droneTipo':{const it=F().inventario[+ds.i];if(!it)return;const l=it.droneTipos=it.droneTipos||[];const k=l.indexOf(ds.id);if(t.checked&&k<0)l.push(ds.id);else if(!t.checked&&k>=0)l.splice(k,1);saveF();render();return}
      case 'hbPer':{const x=hbCur();const arr=x[ds.k]=x[ds.k]||[];const i=arr.indexOf(ds.id);if(i>=0)arr.splice(i,1);else arr.push(ds.id);saveHB();return}
      default:return;
     }

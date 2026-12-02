@@ -19,8 +19,17 @@ const elemPoder=(d,p)=>d.escolheElemento?(p&&p.escolha)||'':d.elemento;
 function modsDoItem(it){return (it.modsAplicadas||[]).map(id=>byId('modificacoes',id)).filter(Boolean)}
 const TIPOS_GERAIS=['acessorio','explosivo','operacional','medicamento','geral'];
 /* Item favorito (Ferramenta Favorita, Mochila de Utilidades, Ferramentas Paranormais): −I categoria. */
+/* Drone de combate tático (AS#09): tipos e o que cada um dá ao agente enquanto o drone está equipado (como aliado). */
+const DRONE_TIPOS={atirador:{nome:'Atirador',bonus:'+1d20 em testes de ataque',dados:{luta:1,pontaria:1},acao:{pe:2,nome:'+2d8 de dano balístico',dano:'2d8'}},
+  espiao:{nome:'Espião',bonus:'+1d20 em Investigação e Percepção; visão no escuro',dados:{investigacao:1,percepcao:1},acao:{pe:2,nome:'visão térmica e captar rádio'}},
+  hacker:{nome:'Hacker',bonus:'+1d20 em Tecnologia; hackeia à distância',dados:{tecnologia:1}},
+  inteligente:{nome:'Inteligente',bonus:'opera por comando de voz',acao:{pe:2,nome:'braços que carregam 5 espaços'}},
+  medico:{nome:'Médico',bonus:'treinado em Medicina (ou +1d20)',medicina:true,acao:{pe:2,nome:'cura 2d8+2',cura:'2d8+2'}},
+  protetor:{nome:'Protetor',bonus:'+5 Defesa',defesa:5,acao:{pe:2,nome:'+5 em um teste de resistência'}},
+  utilitario:{nome:'Utilitário',bonus:'+1d20 na perícia escolhida',util:true,acao:{pe:3,nome:'repetir um teste que falhou'}}};
+const droneItem=it=>!!(it&&it.aliado);
 const catFavOk=(it,r)=>(r.catFav||[]).some(x=>!x.tipos||x.tipos.includes(it.tipo));
-function catItem(it,r){const ms=modsDoItem(it);let c=+it.cat||0;let mald=0;ms.forEach(m=>{if(m.maldicao){c+=mald?1:2;mald++}else c+=1});
+function catItem(it,r){const ms=modsDoItem(it);let c=+it.cat||0;if(droneItem(it)&&Array.isArray(it.droneTipos)){const ext=Math.max(0,it.droneTipos.length-1);c+=Math.max(0,ext-(r&&!it.droneSegundo?r.droneLivres||0:r&&it.droneSegundo?r.droneLivres2||0:0))} /* cada modificação: outro tipo e +I; as do Piloto de Drone não contam */let mald=0;ms.forEach(m=>{if(m.maldicao){c+=mald?1:2;mald++}else c+=1});
   if(r){if(r.catRedGeral&&TIPOS_GERAIS.includes(it.tipo))c-=r.catRedGeral;if(it.favorita&&r.favorita)c-=r.favorita;if(it.catFav&&catFavOk(it,r))c-=1}
   return Math.max(0,c)}
 function espItem(it){const ms=modsDoItem(it);return Math.max(0,(+it.esp||0)+ms.reduce((s,m)=>s+((m.efeitos||{}).esp||0),0))}
@@ -101,6 +110,13 @@ function calc0(f){
   /* Habilidade Aprimorada (AS#01): +2 na DT da habilidade ou ritual escolhido; escolhido duas vezes, +5. */
   {const n={};pods.forEach(({p,d})=>{if(d.id==='ger_habilidade_aprimorada'&&p.escolha)n[p.escolha]=(n[p.escolha]||0)+1});
    r.dtAprim=Object.fromEntries(Object.entries(n).map(([k,c])=>[k,c>=2?5:2]))}
+  /* Piloto de Drone: modificações gratuitas (fora do limite de categoria): 1 em NEX 40%, 3 em 65%, 6 em 99% (ou um 2º drone com 3). */
+  r.droneLivres=t&&t.id==='piloto_drone'?[0,0,1,3,6][Math.min(4,nTrilha)]:0;r.droneLivres2=t&&t.id==='piloto_drone'&&nTrilha>=4?3:0;
+  r.drones=inv.filter(it=>droneItem(it)&&it.equipado);
+  r.drones.forEach(it=>(it.droneTipos||[]).forEach(k=>{const d=DRONE_TIPOS[k];if(!d)return;const fonte=`${it.nome} (${d.nome})`;
+    if(d.dados)flags.push({dadosPer:{...d.dados},_fonte:fonte});if(d.defesa)mods.push({alvo:'defesa',valor:d.defesa,fonte});
+    if(d.util&&it.droneUtil)flags.push({dadosPer:{[it.droneUtil]:1},_fonte:fonte});
+    if(d.medicina){if((+f.pericias.medicina||0)>=5)flags.push({dadosPer:{medicina:1},_fonte:fonte});else flags.push({treinaOu2:'medicina',treinaValor:0,_fonte:fonte})}}));
   /* Efeitos personalizados dos itens (editor "Efeitos automáticos" no item). */
   const ie={ataque:0,margem:0,arma:[],ritCusto:[],ritDano:[],ritDt:{},attr:{},rd:[],notas:[]};r.ie=ie;
   itemEfAtivos(f).forEach(e=>{const v=+e.v||0;const d=EF_ITEM[e.t]||{};
