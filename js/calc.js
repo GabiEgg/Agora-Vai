@@ -311,7 +311,7 @@ function calc0(f){
     r.per[p.id]={rit:ritPer(ef,p.id),grau,manual,bonus,attr,base:A[attr]??1,dm,dados:(A[attr]??1)+dm,auto:auto[p.id],extra2:extra2[p.id],bloq:p.somenteTreinada&&!grau}});
   // contadores de escolhas
   const extraTrein=Object.entries(f.pericias).filter(([id,g])=>g>=5&&!auto[id]).length;
-  r.trein={usado:extraTrein,max:c?(+c.periciasLivres+f.atributos.INT):0};
+  r.trein={usado:extraTrein,max:c?(+c.periciasLivres+(c.id==='combatente'&&regraOn('combatente_qi')?2:0)+f.atributos.INT):0}; /* regra da casa: Combatente com +2 de QI */
   r.vet={usado:Object.values(r.per).filter(x=>x.grau>=10).length,max:(f.nex>=35&&c)?(+c.grau+f.atributos.INT):0};
   r.exp={usado:Object.values(r.per).filter(x=>x.grau>=15).length,max:(f.nex>=70&&c)?(+c.grau+f.atributos.INT):0};
   /* Treinamento em Perícia: cada cópia dá 2 graus, que viram perícias treinadas novas ou (NEX 35%+) veterano / (NEX 70%+) expert.
