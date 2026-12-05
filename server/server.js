@@ -175,6 +175,10 @@ async function rotear(req,res){
   if(p==='/api/sair'&&m==='POST'){const t=lerCookie(req,'sessao');if(t)await db.run(Q.apagarSessao,t);
     return enviar(res,200,{ok:true},undefined,{'Set-Cookie':`sessao=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${COOKIE_SECURE?'; Secure':''}`})}
 
+  /* Janela do grupo para OBS: só leitura, com o token que o mestre gerou; sem os agentes escondidos. */
+  {const pj=p.match(/^\/api\/janela\/([\w-]{1,64})$/);if(pj&&m==='GET'){
+    const mesa=await db.get(Q.mesa,pj[1]);const t=String(url.searchParams.get('t')||'');const cfg=mesa?await lerCfgMesa(mesa.id):{};const ok=cfg.obsToken&&t.length===cfg.obsToken.length&&crypto.timingSafeEqual(Buffer.from(t),Buffer.from(cfg.obsToken));
+    if(!ok){if(excedeu(req))return erro(res,429,'Muitas tentativas. Espere um minuto.');return erro(res,404,'Link de transmissão inválido ou desligado.')}const g=await grupoDados(mesa,true,null);g.membros=g.membros.filter(x=>!x.oculta);g.somenteLeitura=true;g.nome=mesa.nome;return enviar(res,200,g)}}
   const u=await usuarioDe(req);if(!u)return erro(res,401,'Não autenticado');
   if(p==='/api/docs'&&m==='GET'){const out={};for(const r of await db.all(Q.listarDocs,u.id)){try{out[r.doc_id]=JSON.parse(r.dados)}catch(e){}}return enviar(res,200,out)}
   const md=p.match(/^\/api\/docs\/([^/]+)$/);
@@ -220,6 +224,23 @@ const novoCodigo=()=>Array.from(crypto.randomBytes(6),b=>ALFA[b%ALFA.length]).jo
 const MODOS_GRUPO=['numeros','barras','sem','oculto'];
 const modoGrupo=v=>MODOS_GRUPO.includes(v)?v:'barras';
 async function lerCfgMesa(id){const r=await db.get(Q.cfgMesa,id);try{return (r&&JSON.parse(r.dados))||{}}catch(e){return {}}}
+/* Agentes da campanha para a faixa Grupo e a Janela do grupo (u = quem vê; null no link de OBS). */
+async function grupoDados(mesa,mestre,u){const cfgG=await lerCfgMesa(mesa.id);const modoCfg=modoGrupo(cfgG.grupo);const ocultas=new Set(Array.isArray(cfgG.fichasOcultas)?cfgG.fichasOcultas:[]);
+    /* Mestre: vê todas as fichas, com números; jogadores: conforme o modo, sem as fichas que o mestre escondeu (cada um sempre vê a própria). */
+    const modo=mestre?'numeros':modoCfg;
+    if(modoCfg==='oculto'&&!mestre)return {modo:modoCfg,membros:[]};
+    const idOk=v=>typeof v==='string'&&/^[\w-]{1,64}$/.test(v)?v:undefined;const n=v=>Math.max(0,Math.min(999,Math.round(+v)||0));
+    const membros=[];for(const r of await db.all(Q.fichasDaMesa,mesa.id,mesa.id)){let f;try{f=JSON.parse(r.dados).ficha}catch(e){continue}if(!f)continue;
+      const fid=String(f.id||'');const minha=!!u&&r.usuario===u.usuario;if(!mestre&&!minha&&ocultas.has(fid))continue;
+      const pub=f.publico||{};const rt=f.retrato||{};const arte={};for(const k of ['normal','machucado','perturbado','caido','louco','morto']){const v=idOk((rt.arte||{})[k]);if(v)arte[k]=v}
+      const e={usuario:r.usuario,id:idOk(String(f.id||'')),nome:txtCurto(f.nome,80)||'Agente',estado:['normal','machucado','perturbado','caido','louco','morto'].includes(pub.estado)?pub.estado:'normal',
+        arte,morto:!!rt.morto,sessao:{quedas:n((rt.sessao||{}).quedas),loucuras:n((rt.sessao||{}).loucuras)},minha:minha||undefined,oculta:mestre&&ocultas.has(fid)||undefined};
+      if(rt.morto)e.estado='morto';
+      if(modo==='numeros'||modo==='barras'){const barra=k=>{const c=Math.round(+pub[k]),mx=Math.round(+pub[k+'Max']);if(!(mx>0)||!Number.isFinite(c))return undefined;
+          return modo==='numeros'?{v:Math.max(-999,Math.min(9999,c)),max:Math.min(9999,mx)}:{pct:Math.round(Math.max(0,Math.min(100,c/mx*100)))}};
+        e.det=!!pub.det;e.pv=barra('pv');if(pub.det||modo==='numeros')e.pe=barra('pe');if(!pub.det)e.san=barra('san')}
+      membros.push(e)}
+    return {modo:mestre?modoCfg:modo,membros}}
 async function rotasMesa(req,res,u,p,m,url){
   if(p==='/api/mesas'&&m==='GET')return enviar(res,200,(await db.all(Q.minhasMesas,u.id)).map(x=>({id:x.id,nome:x.nome,papel:x.papel,mestre:x.mestre,codigo:x.papel==='mestre'?x.codigo:undefined})));
   if(p==='/api/mesas'&&m==='POST'){const b=await lerJSON(req)||{};const nome=String(b.nome||'').trim().slice(0,80);if(!nome)return erro(res,400,'Dê um nome para a campanha.');
@@ -248,22 +269,13 @@ async function rotasMesa(req,res,u,p,m,url){
   if(sub==='/iniciativa')return rotaIniciativa(req,res,u,m,mesa,mestre);
   /* Grupo: o que cada jogador vê dos colegas (retrato, estado, contadores e, conforme o mestre, barras com ou sem números).
      Só sai daqui o resumo público da ficha; o resto continua só para o mestre. */
-  if(sub==='/grupo'&&m==='GET'){const cfgG=await lerCfgMesa(mesa.id);const modoCfg=modoGrupo(cfgG.grupo);const ocultas=new Set(Array.isArray(cfgG.fichasOcultas)?cfgG.fichasOcultas:[]);
-    /* Mestre: vê todas as fichas, com números; jogadores: conforme o modo, sem as fichas que o mestre escondeu (cada um sempre vê a própria). */
-    const modo=mestre?'numeros':modoCfg;
-    if(modoCfg==='oculto'&&!mestre)return enviar(res,200,{modo:modoCfg,membros:[]});
-    const idOk=v=>typeof v==='string'&&/^[\w-]{1,64}$/.test(v)?v:undefined;const n=v=>Math.max(0,Math.min(999,Math.round(+v)||0));
-    const membros=[];for(const r of await db.all(Q.fichasDaMesa,mesa.id,mesa.id)){let f;try{f=JSON.parse(r.dados).ficha}catch(e){continue}if(!f)continue;
-      const fid=String(f.id||'');const minha=r.usuario===u.usuario;if(!mestre&&!minha&&ocultas.has(fid))continue;
-      const pub=f.publico||{};const rt=f.retrato||{};const arte={};for(const k of ['normal','machucado','perturbado','caido','louco','morto']){const v=idOk((rt.arte||{})[k]);if(v)arte[k]=v}
-      const e={usuario:r.usuario,id:idOk(String(f.id||'')),nome:txtCurto(f.nome,80)||'Agente',estado:['normal','machucado','perturbado','caido','louco','morto'].includes(pub.estado)?pub.estado:'normal',
-        arte,morto:!!rt.morto,sessao:{quedas:n((rt.sessao||{}).quedas),loucuras:n((rt.sessao||{}).loucuras)},minha:minha||undefined,oculta:mestre&&ocultas.has(fid)||undefined};
-      if(rt.morto)e.estado='morto';
-      if(modo==='numeros'||modo==='barras'){const barra=k=>{const c=Math.round(+pub[k]),mx=Math.round(+pub[k+'Max']);if(!(mx>0)||!Number.isFinite(c))return undefined;
-          return modo==='numeros'?{v:Math.max(-999,Math.min(9999,c)),max:Math.min(9999,mx)}:{pct:Math.round(Math.max(0,Math.min(100,c/mx*100)))}};
-        e.det=!!pub.det;e.pv=barra('pv');if(pub.det||modo==='numeros')e.pe=barra('pe');if(!pub.det)e.san=barra('san')}
-      membros.push(e)}
-    return enviar(res,200,{modo:mestre?modoCfg:modo,membros})}
+  if(sub==='/grupo'&&m==='GET')return enviar(res,200,await grupoDados(mesa,mestre,u));
+  /* Link de OBS (fonte de navegador): o mestre cria, troca ou desliga. */
+  if(sub==='/obs'){if(!mestre)return erro(res,403,'Só o mestre gera o link de transmissão.');const cfg=await lerCfgMesa(mesa.id);
+    if(m==='GET')return enviar(res,200,{token:cfg.obsToken||null});
+    if(m==='POST'){const b=await lerJSON(req)||{};if(b.acao==='desligar')delete cfg.obsToken;else cfg.obsToken=crypto.randomBytes(18).toString('hex');
+      await db.run(Q.cfgMesaSet,mesa.id,JSON.stringify(cfg),Date.now());return enviar(res,200,{token:cfg.obsToken||null})}}
+
   if(sub==='/grupo'&&m==='PUT'){if(!mestre)return erro(res,403,'Só o mestre escolhe o que o grupo vê.');const b=await lerJSON(req)||{};
     const cfg=await lerCfgMesa(mesa.id);if(b.modo!==undefined)cfg.grupo=modoGrupo(b.modo);
     if(b.ficha!==undefined){const fid=txtCurto(b.ficha,64);if(!/^[\w-]{1,64}$/.test(fid))return erro(res,400,'Ficha inválida.');const l=new Set(Array.isArray(cfg.fichasOcultas)?cfg.fichasOcultas:[]);if(b.oculta)l.add(fid);else l.delete(fid);cfg.fichasOcultas=[...l].slice(0,200)}

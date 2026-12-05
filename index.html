@@ -568,6 +568,9 @@ body.janela>*:not(#janela):not(#modal):not(.jan-opcoes):not(.jan-pop):not(.toast
 
 /* ---------- Janela: opções e estilo transmissão ---------- */
 html.jan-transp,body.jan-transp{background:transparent!important}
+html.jan-verde,body.jan-verde{background:#00b140!important}
+body.jan-obs .jan-ed-mini,body.jan-obs .jan-opcoes,body.jan-obs .jan-pop{display:none!important}body.jan-obs .jan-ed{pointer-events:none;cursor:default}
+body.jan-obs{padding:6px}
 .jan-opcoes{position:fixed;top:6px;right:8px;z-index:5;display:flex;gap:10px;flex-wrap:wrap;font-size:12px;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:4px 8px;opacity:0;transition:opacity .25s}
 body.janela:hover .jan-opcoes,.jan-opcoes:focus-within{opacity:1}
 body.janela .jan-opcoes{display:flex!important}

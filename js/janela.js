@@ -29,19 +29,22 @@ function janStream(x){const art=retArte({retrato:{arte:x.arte||{}}},x.estado);co
     <span class="js-est" style="--ic:${cor}" title="${rot}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">${svg}</svg></span>
     <span class="js-nome">${h(x.nome)}</span></article>`}
 (function(){
-  const q=new URLSearchParams(location.search);if(q.get('janela')!=='grupo')return;const mid=q.get('mesa');
+  const q=new URLSearchParams(location.search);if(q.get('janela')!=='grupo')return;const mid=q.get('mesa');const obsT=q.get('t')||'';
+  /* Link de OBS (?t=…): só leitura, sem barra de opções nem botões; o mestre não precisa estar logado na fonte de navegador. */
+  if(obsT)document.body.classList.add('jan-obs');
   document.body.classList.add('janela');document.title='Grupo · Cristopher';
-  let O=janOpcoes();const aplicarO=()=>{document.body.classList.toggle('jan-transp',O.fundo==='transparente');document.documentElement.classList.toggle('jan-transp',O.fundo==='transparente');document.body.dataset.janTam=O.tam;document.body.dataset.janEstilo=O.estilo};aplicarO();
+  let O=janOpcoes();const aplicarO=()=>{document.body.classList.toggle('jan-transp',O.fundo==='transparente');document.documentElement.classList.toggle('jan-transp',O.fundo==='transparente');document.body.classList.toggle('jan-verde',O.fundo==='verde');document.documentElement.classList.toggle('jan-verde',O.fundo==='verde');document.body.dataset.janTam=O.tam;document.body.dataset.janEstilo=O.estilo};aplicarO();
   const barra=document.createElement('div');barra.className='jan-opcoes';barra.innerHTML=`<label>Estilo <select data-jo="estilo"><option value="cartoes">Cartões</option><option value="transmissao">Transmissão</option></select></label>
-    <label>Fundo <select data-jo="fundo"><option value="normal">Normal</option><option value="transparente">Transparente (OBS)</option></select></label>
-    <label>Tamanho <select data-jo="tam"><option value="p">Pequeno</option><option value="m">Médio</option><option value="g">Grande</option></select></label>`;
-  document.body.appendChild(barra);barra.querySelectorAll('select').forEach(sel=>{sel.value=O[sel.dataset.jo];sel.addEventListener('change',()=>{O={...O,[sel.dataset.jo]:sel.value};janSalvar(O);aplicarO();ultimo='';atualizar()})});
+    <label>Fundo <select data-jo="fundo"><option value="normal">Normal</option><option value="transparente">Transparente (fonte de navegador)</option><option value="verde">Verde (chroma key, captura de janela)</option></select></label>
+    <label>Tamanho <select data-jo="tam"><option value="p">Pequeno</option><option value="m">Médio</option><option value="g">Grande</option></select></label><button type="button" class="btn sm" data-obs-link>Link para OBS</button>`;
+  if(!obsT)document.body.appendChild(barra);barra.querySelectorAll('select').forEach(sel=>{sel.value=O[sel.dataset.jo];sel.addEventListener('change',()=>{O={...O,[sel.dataset.jo]:sel.value};janSalvar(O);aplicarO();ultimo='';atualizar()})});
   const raiz=document.createElement('main');raiz.id='janela';raiz.setAttribute('aria-live','polite');document.body.appendChild(raiz);
   S._janEst={};let ultimo='';let dados=null;let mestre=null;
   async function atualizar(){
+    if(obsT)mestre=true;
     if(mestre===null){try{const ms=await Api.req('GET','/api/mesas');const m=ms.find(z=>z.id===mid);mestre=!!m&&m.papel==='mestre';document.title=(m?m.nome+' · ':'')+'Grupo · Cristopher'}catch(e){if(e.status===401){raiz.innerHTML='<p class="jan-msg">Entre na sua conta na janela principal do Cristopher e recarregue esta.</p>';return}}}
     if(!mestre){raiz.innerHTML='<p class="jan-msg">Esta janela é só para o mestre da campanha.</p>';barra.remove();return}
-    let r;try{r=await Api.req('GET',`/api/mesas/${encodeURIComponent(mid)}/grupo`)}catch(e){raiz.innerHTML=`<p class="jan-msg">${e.status===401?'Entre na sua conta na janela principal do Cristopher e recarregue esta.':h(e.message||'Sem conexão com o servidor.')}</p>`;return}
+    let r;try{r=await Api.req('GET',obsT?`/api/janela/${encodeURIComponent(mid)}?t=${encodeURIComponent(obsT)}`:`/api/mesas/${encodeURIComponent(mid)}/grupo`)}catch(e){if(obsT){raiz.innerHTML=`<p class="jan-msg">${h(e.message||'Sem conexão.')}</p>`;return}raiz.innerHTML=`<p class="jan-msg">${e.status===401?'Entre na sua conta na janela principal do Cristopher e recarregue esta.':h(e.message||'Sem conexão com o servidor.')}</p>`;return}
     dados=r;const L=(r.membros||[]).filter(x=>!x.oculta).slice().sort((a,b)=>(b.minha?1:0)-(a.minha?1:0)||String(a.nome).localeCompare(b.nome,'pt'));
     const chave=O.estilo+JSON.stringify(L);if(chave===ultimo)return;ultimo=chave;
     if(!L.length){raiz.innerHTML=`<p class="jan-msg">${r.modo==='oculto'?'O mestre não está mostrando o grupo agora.':(r.membros||[]).length?'Todos os agentes estão escondidos (Escudo → Agentes).':'Nenhum agente ligado a esta campanha ainda.'}</p>`;return}
@@ -67,6 +70,20 @@ function janStream(x){const art=retArte({retrato:{arte:x.arte||{}}},x.estado);co
     const {b,k}=edAlvo;const novo=modo==='='?x.total:modo==='+'?Math.min(b.max,b.v+x.total):b.v-x.total;
     try{const r=await Api.req('POST',`/api/mesas/${encodeURIComponent(mid)}/fichavital`,{ficha:edAlvo.x.id,k,valor:novo});pop.hidden=true;edAlvo=null;ultimo='';await atualizar();
       toast(`${{pv:'PV',pe:'PE/PD',san:'SAN'}[k]}: ${r.valor}${r.max?'/'+r.max:''}${/d/i.test(corpo)?' ('+x.txt+')':''}`)}catch(err){toast(err.message||'Não foi possível alterar.')}});
+  /* Link para OBS: gera (ou troca/desliga) o token e mostra o endereço com as opções atuais. */
+  barra.addEventListener('click',async e=>{if(!e.target.closest('[data-obs-link]'))return;let tk=null;
+    try{tk=(await Api.req('GET',`/api/mesas/${encodeURIComponent(mid)}/obs`)).token;if(!tk)tk=(await Api.req('POST',`/api/mesas/${encodeURIComponent(mid)}/obs`,{acao:'novo'})).token}catch(err){toast(err.message||'Não foi possível gerar o link.');return}
+    const mostrar=tk=>{const u=new URL(location.href);u.search='';const qs=new URLSearchParams({janela:'grupo',mesa:mid,t:tk,estilo:O.estilo,fundo:'transparente',tam:O.tam});const link=u.origin+u.pathname+'?'+qs.toString();
+      modal('Link para OBS',`<div class="modal-b"><p>No OBS: <b>Fontes → + → Navegador</b>, cole o link abaixo e ajuste largura e altura (ex.: 980 × 360). O fundo já vem transparente e aparecem só os perfis, sem barra de opções nem botões.</p>
+        <div class="row"><input class="inp" id="obs-link" readonly value="${h(link)}" style="flex:1 1 260px"><button class="btn sm acc" data-obs-copiar>Copiar</button></div>
+        <p class="hint">Quem tiver o link vê os retratos e números dos agentes (não os escondidos), mas não muda nada. Usa o estilo e o tamanho escolhidos agora. Se o link vazar, gere outro: o antigo para de funcionar.</p>
+        <div class="row"><button class="btn sm" data-obs-novo>Gerar outro link</button><button class="btn sm ghost danger" data-obs-desligar>Desligar o link</button></div>
+        <p class="hint">Prefere captura de janela? Escolha o fundo “Verde (chroma key)” e use o filtro <b>Chave de cor</b> do OBS.</p></div>`)};
+    mostrar(tk)});
+  document.addEventListener('click',async e=>{
+    if(e.target.closest('[data-obs-copiar]')){const i=document.getElementById('obs-link');i.select();try{await navigator.clipboard.writeText(i.value);toast('Link copiado.')}catch(err){document.execCommand&&document.execCommand('copy');toast('Link copiado.')}}
+    else if(e.target.closest('[data-obs-novo]')){try{await Api.req('POST',`/api/mesas/${encodeURIComponent(mid)}/obs`,{acao:'novo'});closeModal();barra.querySelector('[data-obs-link]').click();toast('Novo link gerado; o antigo parou de funcionar.')}catch(err){toast(err.message)}}
+    else if(e.target.closest('[data-obs-desligar]')){try{await Api.req('POST',`/api/mesas/${encodeURIComponent(mid)}/obs`,{acao:'desligar'});closeModal();toast('Link de OBS desligado.')}catch(err){toast(err.message)}}});
   window.janAtualizar=()=>{if(pop.hidden){ultimo='';atualizar()}};let jt=0;
   atualizar();setInterval(()=>{jt++;if(document.visibilityState==='visible'&&pop.hidden&&(!(typeof aoVivo==='function'&&aoVivo())||jt%10===0))atualizar()},3000);
 })();
