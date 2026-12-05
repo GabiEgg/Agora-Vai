@@ -42,14 +42,14 @@ function janStream(x){const art=retArte({retrato:{arte:x.arte||{}}},x.estado);co
     if(mestre===null){try{const ms=await Api.req('GET','/api/mesas');const m=ms.find(z=>z.id===mid);mestre=!!m&&m.papel==='mestre';document.title=(m?m.nome+' · ':'')+'Grupo · Cristopher'}catch(e){if(e.status===401){raiz.innerHTML='<p class="jan-msg">Entre na sua conta na janela principal do Cristopher e recarregue esta.</p>';return}}}
     if(!mestre){raiz.innerHTML='<p class="jan-msg">Esta janela é só para o mestre da campanha.</p>';barra.remove();return}
     let r;try{r=await Api.req('GET',`/api/mesas/${encodeURIComponent(mid)}/grupo`)}catch(e){raiz.innerHTML=`<p class="jan-msg">${e.status===401?'Entre na sua conta na janela principal do Cristopher e recarregue esta.':h(e.message||'Sem conexão com o servidor.')}</p>`;return}
-    dados=r;const L=(r.membros||[]).slice().sort((a,b)=>(b.minha?1:0)-(a.minha?1:0)||String(a.nome).localeCompare(b.nome,'pt'));
+    dados=r;const L=(r.membros||[]).filter(x=>!x.oculta).slice().sort((a,b)=>(b.minha?1:0)-(a.minha?1:0)||String(a.nome).localeCompare(b.nome,'pt'));
     const chave=O.estilo+JSON.stringify(L);if(chave===ultimo)return;ultimo=chave;
-    if(!L.length){raiz.innerHTML=`<p class="jan-msg">${r.modo==='oculto'?'O mestre não está mostrando o grupo agora.':'Nenhum agente ligado a esta campanha ainda.'}</p>`;return}
+    if(!L.length){raiz.innerHTML=`<p class="jan-msg">${r.modo==='oculto'?'O mestre não está mostrando o grupo agora.':(r.membros||[]).length?'Todos os agentes estão escondidos (Escudo → Agentes).':'Nenhum agente ligado a esta campanha ainda.'}</p>`;return}
     if(O.estilo==='transmissao'){raiz.innerHTML=L.map(x=>{const mudou=S._janEst[x.id]&&S._janEst[x.id]!==x.estado;S._janEst[x.id]=x.estado;return janStream(x).replace('class="js-ag','class="js-ag'+(mudou?' mudou':''))}).join('');return}
     raiz.innerHTML=L.map(x=>{const [rot,cor,svg]=JAN_ICON[x.estado]||JAN_ICON.normal;const mudou=S._janEst[x.id]&&S._janEst[x.id]!==x.estado;S._janEst[x.id]=x.estado;const s=x.sessao||{};
       return `<article class="jan-card est-${x.estado} ${mudou?'mudou':''}" aria-label="${h(x.nome)}: ${rot}">
         <div class="jan-fig">${retFiguraDe({nome:x.nome,est:x.estado,arte:x.arte})}<span class="jan-icone" style="--ic:${cor}" title="${rot}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">${svg}</svg></span></div>
-        <div class="jan-info"><b>${h(x.nome)}</b><small>${h(x.usuario)}${x.oculta?' · escondida do grupo':''}</small>
+        <div class="jan-info"><b>${h(x.nome)}</b><small>${h(x.usuario)}</small>
          ${x.pv||x.pe||x.san?`<div class="ret-barras">${['pv',...(x.det?['pe']:['san','pe'])].map(k=>x[k]?`<div class="jan-ed-wrap">${grupoBarra(x,k,{pv:'PV',pe:x.det?'PD':'PE',san:'SAN'}[k],{pv:'pv',pe:'pe',san:'san'}[k])}<button class="jan-ed jan-ed-mini" data-ed="${k}" data-id="${h(x.id)}" aria-label="Alterar ${k.toUpperCase()} de ${h(x.nome)}">✎</button></div>`:'').join('')}</div>`:''}
          <span class="ret-cont"><span>Caiu <b>${s.quedas||0}</b></span><span>Enlouqueceu <b>${s.loucuras||0}</b></span></span></div></article>`}).join('');
     retAnimar();
