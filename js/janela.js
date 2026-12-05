@@ -17,17 +17,21 @@ function janOpcoes(){const q=new URLSearchParams(location.search);let g={};try{g
   return {estilo:q.get('estilo')||g.estilo||'cartoes',fundo:q.get('fundo')||g.fundo||'normal',tam:q.get('tam')||g.tam||'m'}}
 function janSalvar(o){try{localStorage.setItem('cristopher-janela',JSON.stringify(o))}catch(e){}const q=new URLSearchParams(location.search);['estilo','fundo','tam'].forEach(k=>q.set(k,o[k]));history.replaceState(null,'','?'+q.toString())}
 /* Um agente no estilo transmissão: arte recortada, números grandes com brilho (PV, SAN ou PD, e PE no canto). */
-function janStream(x){const art=retArte({retrato:{arte:x.arte||{}}},x.estado);const [rot,cor,svg]=JAN_ICON[x.estado]||JAN_ICON.normal;
+function janStream(x,var_){const art=retArte({retrato:{arte:x.arte||{}}},x.estado);const [rot,cor,svg]=JAN_ICON[x.estado]||JAN_ICON.normal;
   const ini=String(x.nome||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
-  const kd={pv:'pv',san:'san',pd:'pe',pe:'pe'};
-  const num=(b,cls,tit)=>!b?'':b.v!=null?`<button class="js-num ${cls} jan-ed" data-ed="${kd[cls]}" data-id="${h(x.id)}" title="${tit}: clique para alterar">${b.v}/${b.max}</button>`:`<span class="js-bar ${cls}" title="${tit}"><i style="width:${b.pct}%"></i></span>`;
+  const kd={pv:'pv',san:'san',pd:'pe',pe:'pe'};const vr=var_||{};
+  /* vr[k]: 'cai' ou 'sobe' quando o valor mudou desde a última atualização (o número pisca). */
+  const num=(b,cls,tit,rotulo)=>!b?'':b.v!=null?`<div class="js-linha"><span class="js-rot">${rotulo}</span><button class="js-num ${cls} jan-ed ${vr[kd[cls]]||''}" data-ed="${kd[cls]}" data-id="${h(x.id)}" title="${tit}: clique para alterar">${b.v}<small>/${b.max}</small></button></div>`
+    :`<div class="js-linha"><span class="js-rot">${rotulo}</span><span class="js-bar ${cls}" title="${tit}"><i style="width:${b.pct}%"></i></span></div>`;
   const pe=x.pe&&!x.det?x.pe:null;
-  return `<article class="js-ag est-${x.estado}" aria-label="${h(x.nome)}: ${rot}">
-    <div class="js-arte ${art&&!art.proprio?'reserva':''}">${art?`<img src="${retSrc(art.id)}" alt="">`:`<span class="js-ini">${h(ini)}</span>`}</div>
-    <div class="js-nums">${num(x.pv,'pv','Vida')}${x.det?num(x.pe,'pd','Determinação'):num(x.san,'san','Sanidade')}</div>
-    ${pe?`<button class="js-num pe js-pe jan-ed" data-ed="pe" data-id="${h(x.id)}" title="Pontos de esforço: clique para alterar">${pe.v!=null?pe.v:''}</button>`:''}
-    <span class="js-est" style="--ic:${cor}" title="${rot}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">${svg}</svg></span>
-    <span class="js-nome">${h(x.nome)}</span></article>`}
+  return `<article class="js-ag est-${x.estado}" style="--ic:${cor}" aria-label="${h(x.nome)}: ${rot}">
+    <div class="js-arte ${art&&!art.proprio?'reserva':''}">${art?`<img src="${retSrc(art.id)}" alt="">`:`<span class="js-med"><span class="js-ini">${h(ini)}</span></span>`}</div>
+    <span class="js-nome">${h(x.nome)}</span>
+    <div class="js-nums">${num(x.pv,'pv','Vida','PV')}${x.det?num(x.pe,'pd','Determinação','PD'):num(x.san,'san','Sanidade','SAN')}</div>
+    ${pe&&pe.v!=null?`<button class="js-num pe js-pe jan-ed ${vr.pe||''}" data-ed="pe" data-id="${h(x.id)}" title="Pontos de esforço: clique para alterar"><small>PE</small>${pe.v}</button>`:''}
+    <span class="js-est" title="${rot}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true">${svg}</svg></span></article>`}
+/* Guarda os últimos valores de cada agente para piscar o número que caiu ou subiu. */
+function janVariacao(x){const ant=(S._janVal=S._janVal||{})[x.id]||{};const o={};['pv','pe','san'].forEach(k=>{const v=x[k]&&x[k].v;if(v!=null&&ant[k]!=null&&v!==ant[k])o[k]=v<ant[k]?'cai':'sobe';if(v!=null)ant[k]=v});S._janVal[x.id]=ant;return o}
 (function(){
   const q=new URLSearchParams(location.search);if(q.get('janela')!=='grupo')return;const mid=q.get('mesa');const obsT=q.get('t')||'';
   /* Link de OBS (?t=…): só leitura, sem barra de opções nem botões; o mestre não precisa estar logado na fonte de navegador. */
@@ -48,7 +52,7 @@ function janStream(x){const art=retArte({retrato:{arte:x.arte||{}}},x.estado);co
     dados=r;const L=(r.membros||[]).filter(x=>!x.oculta).slice().sort((a,b)=>(b.minha?1:0)-(a.minha?1:0)||String(a.nome).localeCompare(b.nome,'pt'));
     const chave=O.estilo+JSON.stringify(L);if(chave===ultimo)return;ultimo=chave;
     if(!L.length){raiz.innerHTML=`<p class="jan-msg">${r.modo==='oculto'?'O mestre não está mostrando o grupo agora.':(r.membros||[]).length?'Todos os agentes estão escondidos (Escudo → Agentes).':'Nenhum agente ligado a esta campanha ainda.'}</p>`;return}
-    if(O.estilo==='transmissao'){raiz.innerHTML=L.map(x=>{const mudou=S._janEst[x.id]&&S._janEst[x.id]!==x.estado;S._janEst[x.id]=x.estado;return janStream(x).replace('class="js-ag','class="js-ag'+(mudou?' mudou':''))}).join('');return}
+    if(O.estilo==='transmissao'){raiz.innerHTML=L.map(x=>{const mudou=S._janEst[x.id]&&S._janEst[x.id]!==x.estado;S._janEst[x.id]=x.estado;return janStream(x,janVariacao(x)).replace('class="js-ag','class="js-ag'+(mudou?' mudou':''))}).join('');return}
     raiz.innerHTML=L.map(x=>{const [rot,cor,svg]=JAN_ICON[x.estado]||JAN_ICON.normal;const mudou=S._janEst[x.id]&&S._janEst[x.id]!==x.estado;S._janEst[x.id]=x.estado;const s=x.sessao||{};
       return `<article class="jan-card est-${x.estado} ${mudou?'mudou':''}" aria-label="${h(x.nome)}: ${rot}">
         <div class="jan-fig">${retFiguraDe({nome:x.nome,est:x.estado,arte:x.arte})}<span class="jan-icone" style="--ic:${cor}" title="${rot}"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">${svg}</svg></span></div>
