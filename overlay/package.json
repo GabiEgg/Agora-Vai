@@ -1,7 +1,7 @@
 {
   "name": "cristopher-overlay",
   "productName": "Cristopher Overlay",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Perfis do grupo do Cristopher numa janela transparente, sem moldura e sempre por cima.",
   "main": "main.js",
   "author": "GabiEgg",

@@ -14,8 +14,10 @@ function abrirJanelaGrupo(mid){if(!mid){toast('Escolha uma campanha primeiro.');
   if(!w)toast('O navegador bloqueou a janela. Permita pop-ups para este site e tente de novo.',6000)}
 /* Opções da janela: estilo (cartoes | transmissao), fundo (normal | transparente), tamanho (p | m | g). Ficam na URL e no navegador. */
 function janOpcoes(){const q=new URLSearchParams(location.search);let g={};try{g=JSON.parse(localStorage.getItem('cristopher-janela')||'{}')}catch(e){}
-  return {estilo:q.get('estilo')||g.estilo||'cartoes',fundo:q.get('fundo')||g.fundo||'normal',tam:q.get('tam')||g.tam||'m'}}
-function janSalvar(o){try{localStorage.setItem('cristopher-janela',JSON.stringify(o))}catch(e){}const q=new URLSearchParams(location.search);['estilo','fundo','tam'].forEach(k=>q.set(k,o[k]));history.replaceState(null,'','?'+q.toString())}
+  const cor=q.has('cor')?q.get('cor'):(g.cor||'');return {estilo:q.get('estilo')||g.estilo||'cartoes',fundo:q.get('fundo')||g.fundo||'normal',tam:q.get('tam')||g.tam||'m',cor:/^#[0-9a-f]{6}$/i.test(cor)?cor:''}}
+/* Cores dos perfis (anel do retrato e filete do nome); vazio = cor do estado. */
+const JAN_CORES=[['','Do estado (padrão)'],['#d9a521','Dourado'],['#f2efe6','Branco'],['#e5485f','Vermelho'],['#4aa3ff','Azul'],['#3fd27a','Verde'],['#b47cf2','Roxo'],['#1a1a1a','Preto']];
+function janSalvar(o){try{localStorage.setItem('cristopher-janela',JSON.stringify(o))}catch(e){}const q=new URLSearchParams(location.search);['estilo','fundo','tam'].forEach(k=>q.set(k,o[k]));if(o.cor)q.set('cor',o.cor);else q.delete('cor');history.replaceState(null,'','?'+q.toString())}
 /* Um agente no estilo transmissão: arte recortada, números grandes com brilho (PV, SAN ou PD, e PE no canto). */
 function janStream(x,var_){const art=retArte({retrato:{arte:x.arte||{}}},x.estado);const [rot,cor,svg]=JAN_ICON[x.estado]||JAN_ICON.normal;
   const ini=String(x.nome||'?').trim().split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
@@ -37,10 +39,10 @@ function janVariacao(x){const ant=(S._janVal=S._janVal||{})[x.id]||{};const o={}
   /* Link de OBS (?t=…): só leitura, sem barra de opções nem botões; o mestre não precisa estar logado na fonte de navegador. */
   if(obsT)document.body.classList.add('jan-obs');
   document.body.classList.add('janela');document.title='Grupo · Cristopher';
-  let O=janOpcoes();const aplicarO=()=>{document.body.classList.toggle('jan-transp',O.fundo==='transparente');document.documentElement.classList.toggle('jan-transp',O.fundo==='transparente');document.body.classList.toggle('jan-verde',O.fundo==='verde');document.documentElement.classList.toggle('jan-verde',O.fundo==='verde');document.body.dataset.janTam=O.tam;document.body.dataset.janEstilo=O.estilo};aplicarO();
+  let O=janOpcoes();const aplicarO=()=>{document.body.classList.toggle('jan-transp',O.fundo==='transparente');document.documentElement.classList.toggle('jan-transp',O.fundo==='transparente');document.body.classList.toggle('jan-verde',O.fundo==='verde');document.documentElement.classList.toggle('jan-verde',O.fundo==='verde');document.body.dataset.janTam=O.tam;document.body.dataset.janEstilo=O.estilo;if(O.cor)document.body.style.setProperty('--rc',O.cor);else document.body.style.removeProperty('--rc')};aplicarO();
   const barra=document.createElement('div');barra.className='jan-opcoes';barra.innerHTML=`<label>Estilo <select data-jo="estilo"><option value="cartoes">Cartões</option><option value="transmissao">Transmissão</option></select></label>
     <label>Fundo <select data-jo="fundo"><option value="normal">Normal</option><option value="transparente">Transparente (fonte de navegador)</option><option value="verde">Verde (chroma key, captura de janela)</option></select></label>
-    <label>Tamanho <select data-jo="tam"><option value="p">Pequeno</option><option value="m">Médio</option><option value="g">Grande</option></select></label><button type="button" class="btn sm" data-obs-link>Link para OBS</button>`;
+    <label>Tamanho <select data-jo="tam"><option value="p">Pequeno</option><option value="m">Médio</option><option value="g">Grande</option></select></label><label>Cor <select data-jo="cor">${JAN_CORES.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label><button type="button" class="btn sm" data-obs-link>Link para OBS</button>`;
   if(!obsT)document.body.appendChild(barra);barra.querySelectorAll('select').forEach(sel=>{sel.value=O[sel.dataset.jo];sel.addEventListener('change',()=>{O={...O,[sel.dataset.jo]:sel.value};janSalvar(O);aplicarO();ultimo='';atualizar()})});
   const raiz=document.createElement('main');raiz.id='janela';raiz.setAttribute('aria-live','polite');document.body.appendChild(raiz);
   S._janEst={};let ultimo='';let dados=null;let mestre=null;
@@ -77,14 +79,15 @@ function janVariacao(x){const ant=(S._janVal=S._janVal||{})[x.id]||{};const o={}
   /* Link para OBS: gera (ou troca/desliga) o token e mostra o endereço com as opções atuais. */
   barra.addEventListener('click',async e=>{if(!e.target.closest('[data-obs-link]'))return;let tk=null;
     try{tk=(await Api.req('GET',`/api/mesas/${encodeURIComponent(mid)}/obs`)).token;if(!tk)tk=(await Api.req('POST',`/api/mesas/${encodeURIComponent(mid)}/obs`,{acao:'novo'})).token}catch(err){toast(err.message||'Não foi possível gerar o link.');return}
-    const mostrar=tk=>{const u=new URL(location.href);u.search='';const qs=new URLSearchParams({janela:'grupo',mesa:mid,t:tk,estilo:O.estilo,fundo:'transparente',tam:O.tam});const link=u.origin+u.pathname+'?'+qs.toString();
+    const mostrar=tk=>{const u=new URL(location.href);u.search='';const qs=new URLSearchParams({janela:'grupo',mesa:mid,t:tk,estilo:O.estilo,fundo:'transparente',tam:O.tam});if(O.cor)qs.set('cor',O.cor);const link=u.origin+u.pathname+'?'+qs.toString();
       modal('Link para OBS',`<div class="modal-b"><p>No OBS: <b>Fontes → + → Navegador</b>, cole o link abaixo e ajuste largura e altura (ex.: 980 × 360). O fundo já vem transparente e aparecem só os perfis, sem barra de opções nem botões.</p>
         <div class="row"><input class="inp" id="obs-link" readonly value="${h(link)}" style="flex:1 1 260px"><button class="btn sm acc" data-obs-copiar>Copiar</button></div>
-        <p class="hint">Quem tiver o link vê os retratos e números dos agentes (não os escondidos), mas não muda nada. Usa o estilo e o tamanho escolhidos agora. Se o link vazar, gere outro: o antigo para de funcionar.</p>
+        <p class="hint">Quem tiver o link vê os retratos e números dos agentes (não os escondidos), mas não muda nada. Usa o estilo, o tamanho e a cor escolhidos agora. Se o link vazar, gere outro: o antigo para de funcionar.</p>
         <div class="row"><button class="btn sm" data-obs-novo>Gerar outro link</button><button class="btn sm ghost danger" data-obs-desligar>Desligar o link</button></div>
         <p class="hint">Prefere captura de janela? Escolha o fundo “Verde (chroma key)” e use o filtro <b>Chave de cor</b> do OBS.</p>
         <h4 style="margin:14px 0 4px">Na tela, em outro monitor (sem moldura)</h4>
-        <p class="hint" style="margin:0">Baixe o <a href="https://github.com/GabiEgg/agora-vai/releases/download/overlay/Cristopher-Overlay.exe" target="_blank" rel="noopener">Cristopher Overlay para Windows</a>, abra e cole este mesmo link. Ele mostra só os perfis, transparente e sempre por cima: arraste para o monitor que quiser e trave com <b>Ctrl+Shift+O</b> (ou o ícone na bandeja) para os cliques passarem.</p></div>`)};
+        <p class="hint" style="margin:0">Baixe o <a href="https://github.com/GabiEgg/agora-vai/releases/download/overlay/Cristopher-Overlay.exe" target="_blank" rel="noopener">Cristopher Overlay para Windows</a>, abra e cole este mesmo link. Ele mostra só os perfis, transparente e sempre por cima: arraste para o monitor que quiser e trave com <b>Ctrl+Shift+O</b> (ou o ícone na bandeja) para os cliques passarem.</p>
+        <p class="hint" style="margin:6px 0 0"><b>Esconder da sua tela e continuar no OBS:</b> no OBS, use este link como <b>fonte de navegador</b> (não captura de janela). Ela funciona sozinha, então você pode minimizar ou esconder esta janela e o overlay sem sumir da live.</p></div>`)};
     mostrar(tk)});
   document.addEventListener('click',async e=>{
     if(e.target.closest('[data-obs-copiar]')){const i=document.getElementById('obs-link');i.select();try{await navigator.clipboard.writeText(i.value);toast('Link copiado.')}catch(err){document.execCommand&&document.execCommand('copy');toast('Link copiado.')}}

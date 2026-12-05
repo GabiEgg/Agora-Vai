@@ -169,8 +169,9 @@ function renderGuia(){
     <li>No Cristopher, como mestre: <b>Escudo → Agentes → Janela do grupo → Link para OBS</b> e copie o link.</li>
     <li>Cole o link no overlay. Arraste a janela para o monitor e o lugar que quiser e ajuste o tamanho pelas bordas.</li>
     <li><b>Ctrl+Shift+O</b> (ou clique no ícone na bandeja, perto do relógio) trava a janela: a moldura tracejada some e os cliques passam através dela. Repita para mover de novo.</li>
-    <li>Pelo ícone na bandeja: tamanho (pequeno, médio, grande), sempre por cima, trocar o link e sair. A posição fica guardada.</li></ol>
-   <p class="hint">Só aparecem os agentes que não estão escondidos. Para a live, também dá para usar o link direto no OBS (fonte de navegador), sem o programa.</p>`)}
+    <li>Pelo ícone na bandeja: tamanho (pequeno, médio, grande), <b>cor dos perfis</b>, <b>borda tracejada</b> ao destravar (desmarque para tirar a borda amarela), sempre por cima, esconder da tela, trocar o link e sair. A posição fica guardada.</li></ol>
+   <p><b>Esconder da sua tela e continuar na live:</b> no OBS, adicione o link como <b>fonte de navegador</b> (Fontes → + → Navegador), não como captura de janela. Essa fonte funciona sozinha, então você pode usar “Esconder da tela” no overlay (ou minimizar a Janela do grupo) e os perfis continuam aparecendo no OBS. Janela minimizada não aparece em captura de janela, porque o Windows para de desenhá-la.</p>
+   <p class="hint">Só aparecem os agentes que não estão escondidos. A cor também pode ser escolhida na Janela do grupo (opção “Cor”) antes de copiar o link.</p>`)}
   ${s('Imagens',`<p>Quem pode editar este artifact pode anexar uma imagem a qualquer item (em Detalhes) ou retrato a NPCs. Marque “usar em todo item com esse nome” para que todas as fichas mostrem a mesma imagem.</p>`)}
   ${s('Seus dados',`<p>As fichas ficam salvas na sua conta (ou neste navegador, se a conta não estiver disponível). Use “Exportar backup completo” de vez em quando.</p>`)}
   <p class="hint">Os textos de regras são resumos para consulta rápida. Para o texto completo, consulte os livros.</p></div></div>`;
