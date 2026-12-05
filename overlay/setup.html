@@ -1,6 +1,6 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Cristopher Overlay</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<style>
+<style>body{overflow:auto}
 :root{color-scheme:dark}body{margin:0;font:14px/1.5 system-ui,'Segoe UI',sans-serif;background:#111114;color:#ece8df;padding:22px}
 h1{font-size:18px;margin:0 0 6px}p{margin:0 0 12px;color:#b9b4a8}ol{margin:0 0 14px;padding-left:20px;color:#b9b4a8}
 input{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:6px;border:1px solid #3a3a40;background:#1b1b20;color:#fff;font:13px ui-monospace,Consolas,monospace}
@@ -11,6 +11,7 @@ button{margin-top:12px;padding:8px 16px;border-radius:6px;border:0;background:#c
 <ol><li>No Cristopher, abra <b>Escudo → Agentes → Janela do grupo</b>.</li><li>Clique em <b>Link para OBS</b> e copie o link.</li><li>Cole aqui.</li></ol>
 <input id="l" placeholder="https://…/?janela=grupo&mesa=…&t=…" autofocus>
 <button id="ok">Abrir overlay</button><div class="erro" id="e"></div>
+<p style="margin-top:14px;font-size:12px">Depois de aberto: passe o mouse no overlay para ver a barra de controles (travar, cor, tamanho, janela normal, trocar link, fechar). Travado, <b>Ctrl+Shift+O</b> destrava. As mesmas opções ficam no ícone perto do relógio (pode estar escondido na seta ^).</p>
 <script>
 const q=new URLSearchParams(location.search);document.getElementById('l').value=q.get('link')||'';
 async function ir(){const r=await window.overlay.salvarLink(document.getElementById('l').value);if(!r.ok)document.getElementById('e').textContent=r.erro}

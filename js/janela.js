@@ -38,6 +38,11 @@ function janVariacao(x){const ant=(S._janVal=S._janVal||{})[x.id]||{};const o={}
   const q=new URLSearchParams(location.search);if(q.get('janela')!=='grupo')return;const mid=q.get('mesa');const obsT=q.get('t')||'';
   /* Link de OBS (?t=…): só leitura, sem barra de opções nem botões; o mestre não precisa estar logado na fonte de navegador. */
   if(obsT)document.body.classList.add('jan-obs');
+  /* Link de OBS aberto num navegador comum (não no OBS nem no overlay): aviso com o caminho de volta para a janela normal. */
+  if(obsT&&!window.obsstudio&&!/Electron/i.test(navigator.userAgent)){const av=document.createElement('div');av.className='jan-obs-aviso';
+    const u=new URL(location.href);['t','fundo'].forEach(k=>u.searchParams.delete(k));
+    av.innerHTML=`<span>Este é o link para o <b>OBS</b>: só os perfis, com fundo transparente.</span><a class="btn sm acc" href="${h(u.toString())}">Voltar à Janela do grupo normal</a><button class="btn sm ghost" type="button" aria-label="Fechar aviso">✕</button>`;
+    av.querySelector('button').onclick=()=>av.remove();document.documentElement.appendChild(av)}
   document.body.classList.add('janela');document.title='Grupo · Cristopher';
   let O=janOpcoes();const aplicarO=()=>{document.body.classList.toggle('jan-transp',O.fundo==='transparente');document.documentElement.classList.toggle('jan-transp',O.fundo==='transparente');document.body.classList.toggle('jan-verde',O.fundo==='verde');document.documentElement.classList.toggle('jan-verde',O.fundo==='verde');document.body.dataset.janTam=O.tam;document.body.dataset.janEstilo=O.estilo;if(O.cor)document.body.style.setProperty('--rc',O.cor);else document.body.style.removeProperty('--rc')};aplicarO();
   const barra=document.createElement('div');barra.className='jan-opcoes';barra.innerHTML=`<label>Estilo <select data-jo="estilo"><option value="cartoes">Cartões</option><option value="transmissao">Transmissão</option></select></label>
