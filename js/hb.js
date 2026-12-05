@@ -163,6 +163,14 @@ function renderGuia(){
    <li>Use <b>Modificadores</b> para que o conteúdo mude números da ficha (+2 Defesa, +1 PV por nível, +5 em Furtividade).</li>
    <li>Para mudar algo oficial, selecione-o no catálogo e clique em <b>Ajustar para minha mesa</b>: sua versão substitui a original enquanto o pacote estiver ligado.</li>
    <li><b>Exportar pacotes</b> gera um arquivo que outra pessoa importa em “Importar”.</li></ol>`)}
+  ${s('Overlay para transmissão (Windows)',`<p>Mostra os perfis do grupo (retrato, PV, SAN/PD, PE e estado) numa janela <b>transparente, sem moldura e sempre por cima</b>, para o mestre deixar em outro monitor ou capturar na live.</p>
+   <p><a class="btn acc" href="https://github.com/GabiEgg/agora-vai/releases/download/overlay/Cristopher-Overlay.exe" target="_blank" rel="noopener" download>Baixar o Cristopher Overlay (.exe)</a></p>
+   <ol><li>Baixe e abra o <b>Cristopher-Overlay.exe</b> (não precisa instalar). Se o Windows avisar “O Windows protegeu o computador”, clique em <b>Mais informações → Executar assim mesmo</b>: o programa não tem assinatura paga.</li>
+    <li>No Cristopher, como mestre: <b>Escudo → Agentes → Janela do grupo → Link para OBS</b> e copie o link.</li>
+    <li>Cole o link no overlay. Arraste a janela para o monitor e o lugar que quiser e ajuste o tamanho pelas bordas.</li>
+    <li><b>Ctrl+Shift+O</b> (ou clique no ícone na bandeja, perto do relógio) trava a janela: a moldura tracejada some e os cliques passam através dela. Repita para mover de novo.</li>
+    <li>Pelo ícone na bandeja: tamanho (pequeno, médio, grande), sempre por cima, trocar o link e sair. A posição fica guardada.</li></ol>
+   <p class="hint">Só aparecem os agentes que não estão escondidos. Para a live, também dá para usar o link direto no OBS (fonte de navegador), sem o programa.</p>`)}
   ${s('Imagens',`<p>Quem pode editar este artifact pode anexar uma imagem a qualquer item (em Detalhes) ou retrato a NPCs. Marque “usar em todo item com esse nome” para que todas as fichas mostrem a mesma imagem.</p>`)}
   ${s('Seus dados',`<p>As fichas ficam salvas na sua conta (ou neste navegador, se a conta não estiver disponível). Use “Exportar backup completo” de vez em quando.</p>`)}
   <p class="hint">Os textos de regras são resumos para consulta rápida. Para o texto completo, consulte os livros.</p></div></div>`;
