@@ -1,0 +1,37 @@
+{
+  "name": "cristopher-overlay",
+  "productName": "Cristopher Overlay",
+  "version": "1.0.0",
+  "description": "Perfis do grupo do Cristopher numa janela transparente, sem moldura e sempre por cima.",
+  "main": "main.js",
+  "author": "GabiEgg",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win portable --x64 --publish never"
+  },
+  "build": {
+    "appId": "com.cristopher.overlay",
+    "productName": "Cristopher Overlay",
+    "files": [
+      "main.js",
+      "preload.js",
+      "setup.html"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "icon.png"
+    },
+    "portable": {
+      "artifactName": "Cristopher-Overlay.exe"
+    },
+    "directories": {
+      "output": "dist"
+    }
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  }
+}

@@ -82,7 +82,9 @@ function janVariacao(x){const ant=(S._janVal=S._janVal||{})[x.id]||{};const o={}
         <div class="row"><input class="inp" id="obs-link" readonly value="${h(link)}" style="flex:1 1 260px"><button class="btn sm acc" data-obs-copiar>Copiar</button></div>
         <p class="hint">Quem tiver o link vê os retratos e números dos agentes (não os escondidos), mas não muda nada. Usa o estilo e o tamanho escolhidos agora. Se o link vazar, gere outro: o antigo para de funcionar.</p>
         <div class="row"><button class="btn sm" data-obs-novo>Gerar outro link</button><button class="btn sm ghost danger" data-obs-desligar>Desligar o link</button></div>
-        <p class="hint">Prefere captura de janela? Escolha o fundo “Verde (chroma key)” e use o filtro <b>Chave de cor</b> do OBS.</p></div>`)};
+        <p class="hint">Prefere captura de janela? Escolha o fundo “Verde (chroma key)” e use o filtro <b>Chave de cor</b> do OBS.</p>
+        <h4 style="margin:14px 0 4px">Na tela, em outro monitor (sem moldura)</h4>
+        <p class="hint" style="margin:0">Baixe o <a href="https://github.com/GabiEgg/agora-vai/releases/download/overlay/Cristopher-Overlay.exe" target="_blank" rel="noopener">Cristopher Overlay para Windows</a>, abra e cole este mesmo link. Ele mostra só os perfis, transparente e sempre por cima: arraste para o monitor que quiser e trave com <b>Ctrl+Shift+O</b> (ou o ícone na bandeja) para os cliques passarem.</p></div>`)};
     mostrar(tk)});
   document.addEventListener('click',async e=>{
     if(e.target.closest('[data-obs-copiar]')){const i=document.getElementById('obs-link');i.select();try{await navigator.clipboard.writeText(i.value);toast('Link copiado.')}catch(err){document.execCommand&&document.execCommand('copy');toast('Link copiado.')}}

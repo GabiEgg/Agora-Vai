@@ -103,3 +103,13 @@ server/server.js  servidor HTTP + API + SQLite
 ```
 
 API (usada pelo app): `GET /api/eu`, `POST /api/cadastrar`, `POST /api/entrar`, `POST /api/sair`, `GET /api/docs`, `PUT/DELETE /api/docs/:id`, `POST /api/imagens`, `GET /_blob/:id`, `GET/POST /api/mesas`, `POST /api/mesas/entrar`, `DELETE /api/mesas/:id`, `POST /api/mesas/:id/sair`, `GET /api/mesas/:id/fichas` (só mestre), `GET/POST /api/mesas/:id/eventos`, `GET/PUT /api/mesas/:id/regras`, `GET/POST /api/mesas/:id/iniciativa` (também dano, cura, registro do combate com `?log=1` e efeitos).
+
+## Cristopher Overlay (Windows)
+
+Programa pequeno que mostra os perfis do grupo numa janela **transparente, sem moldura e sempre por cima**, para o mestre deixar em outro monitor ou capturar na live.
+
+1. Baixe `Cristopher-Overlay.exe` em https://github.com/GabiEgg/agora-vai/releases/download/overlay/Cristopher-Overlay.exe (não precisa instalar).
+2. No Cristopher: Escudo → Agentes → Janela do grupo → **Link para OBS** → copiar.
+3. Abra o overlay e cole o link. Arraste a janela para onde quiser; **Ctrl+Shift+O** (ou clique no ícone da bandeja) trava, e os cliques passam através dela.
+
+O código fica em `overlay/` e o GitHub Actions gera o `.exe` a cada mudança nessa pasta (workflow “Overlay (Windows)”).
