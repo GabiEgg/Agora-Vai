@@ -11,8 +11,12 @@ function retEstado(f,r){const rt=f.retrato||{};
   if(rt.morto)return 'morto';
   if(r.conds.has('morrendo')||r.conds.has('inconsciente'))return 'caido';
   if(r.conds.has('enlouquecendo'))return 'louco';
-  if(r.conds.has('machucado'))return 'machucado';
-  if(r.conds.has('perturbado'))return 'perturbado';
+  /* Mente abalada: condição perturbado, ou (com Determinação) PD abaixo da metade, mesmo sem dano mental. */
+  const mente=r.det?(r.peMax>0?r.pe/r.peMax:1):(r.sanMax>0?r.san/r.sanMax:1);const corpo=r.pvMax>0?r.pv/r.pvMax:1;
+  const pert=r.conds.has('perturbado')||(r.det&&r.peMax>0&&r.pe<r.peMax/2);const mach=r.conds.has('machucado');
+  /* Machucado e perturbado juntos: mostra o que está proporcionalmente pior. */
+  if(mach&&pert)return mente<corpo?'perturbado':'machucado';
+  if(mach)return 'machucado';if(pert)return 'perturbado';
   return 'normal'}
 function retArte(f,est){const a=(f.retrato||{}).arte||{};if(a[est])return {id:a[est],proprio:true};for(const k of RET_RESERVA[est]||[])if(a[k])return {id:a[k],proprio:false};return null}
 const retSrc=id=>'/_blob/'+id;

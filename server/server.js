@@ -309,7 +309,9 @@ async function rotasMesa(req,res,u,p,m,url){
       f[k]=val;pub[k]=val;f.atualizado=Date.now();
       /* Estado do retrato já atualizado (o app do jogador refina ao abrir: condições manuais etc.). */
       if(!(f.retrato&&f.retrato.morto)){const pv=+pub.pv,pvM=+pub.pvMax,sa=+pub.san,saM=+pub.sanMax;
-        pub.estado=pvM&&pv<=0?'caido':!pub.det&&saM&&sa<=0?'louco':pvM&&pv<=pvM/2?'machucado':!pub.det&&saM&&sa<saM/2?'perturbado':'normal'}await db.run(Q.gravarDoc,r.usuario_id,r.doc_id,JSON.stringify(doc),Date.now());
+        const pe=+pub.pe,peM=+pub.peMax;const mente=pub.det?(peM>0?pe/peM:1):(saM>0?sa/saM:1),corpo=pvM>0?pv/pvM:1;
+        const mach=pvM&&pv<=pvM/2,pert=pub.det?(peM>0&&pe<peM/2):(saM&&sa<saM/2); /* igual ao retrato: com os dois, vale o pior */
+        pub.estado=pvM&&pv<=0?'caido':!pub.det&&saM&&sa<=0?'louco':mach&&pert?(mente<corpo?'perturbado':'machucado'):mach?'machucado':pert?'perturbado':'normal'}await db.run(Q.gravarDoc,r.usuario_id,r.doc_id,JSON.stringify(doc),Date.now());
       const rot={pv:'PV',pe:pub.det?'PD':'PE',san:'Sanidade'}[k];
       await db.run(Q.pingAdd,mesa.id,u.id,r.usuario_id,Date.now(),JSON.stringify({silencioso:true,texto:`O mestre mudou ${rot} de ${txtCurto(f.nome,80)||'seu agente'} para ${val}${max?'/'+max:''}.`,ordem:{tipo:'vital',ficha:fid,k,valor:val}}));
       return enviar(res,200,{ok:true,k,valor:val,max})}
