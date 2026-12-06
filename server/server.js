@@ -52,7 +52,7 @@ const Q={
   papel:'SELECT papel FROM mesa_membros WHERE mesa_id=? AND usuario_id=?',
   minhasMesas:`SELECT m.id,m.nome,m.codigo,mm.papel,u.usuario mestre FROM mesa_membros mm JOIN mesas m ON m.id=mm.mesa_id JOIN usuarios u ON u.id=m.mestre_id WHERE mm.usuario_id=? ORDER BY m.criado`,
   membros:`SELECT u.usuario,mm.papel FROM mesa_membros mm JOIN usuarios u ON u.id=mm.usuario_id WHERE mm.mesa_id=? ORDER BY mm.entrou`,
-  fichasDaMesa:`SELECT u.usuario,d.dados,d.atualizado FROM mesa_membros mm JOIN docs d ON d.usuario_id=mm.usuario_id JOIN usuarios u ON u.id=mm.usuario_id
+  fichasDaMesa:`SELECT u.usuario,mm.usuario_id,d.dados,d.atualizado FROM mesa_membros mm JOIN docs d ON d.usuario_id=mm.usuario_id JOIN usuarios u ON u.id=mm.usuario_id
     WHERE mm.mesa_id=? AND d.doc_id LIKE 'f-%' AND json_extract(d.dados,'$.ficha.mesa')=?`,
   addEvento:'INSERT INTO mesa_eventos(mesa_id,usuario_id,criado,dados) VALUES(?,?,?,?)',
   podarEventos:'DELETE FROM mesa_eventos WHERE mesa_id=? AND id NOT IN (SELECT id FROM mesa_eventos WHERE mesa_id=? ORDER BY id DESC LIMIT 200)',
@@ -255,7 +255,7 @@ async function rotasMesa(req,res,u,p,m,url){
   const mm=p.match(/^\/api\/mesas\/([\w-]{1,64})(\/[a-z]+)?$/);if(!mm)return erro(res,404,'Não encontrado');
   const mesa=await db.get(Q.mesa,mm[1]);const pap=mesa&&(await db.get(Q.papel,mesa.id,u.id));if(!mesa||!pap)return erro(res,404,'Campanha não encontrada.');
   const mestre=pap.papel==='mestre';const sub=mm[2]||'';
-  if(m!=='GET'){const tipos={'/iniciativa':['ini'],'/ping':['ping'],'/pingdel':['ping'],'/ficha':['ficha','ping'],'/fichaitem':['ficha','ping'],'/fichavital':['ficha','ping'],'/zerarsessao':['ficha','ping'],'/regras':['cfg'],'/grupo':['cfg'],'/eventos':['aviso']}[sub]||['cfg'];
+  if(m!=='GET'){const tipos={'/ensaio':['ping'],'/iniciativa':['ini'],'/ping':['ping'],'/pingdel':['ping'],'/ficha':['ficha','ping'],'/fichaitem':['ficha','ping'],'/fichavital':['ficha','ping'],'/zerarsessao':['ficha','ping'],'/regras':['cfg'],'/grupo':['cfg'],'/eventos':['aviso']}[sub]||['cfg'];
     res.on('finish',()=>{if(res.statusCode<400)tocar(mesa.id,...tipos)})}
   if(sub===''&&m==='DELETE'){if(!mestre)return erro(res,403,'Só o mestre pode excluir a campanha.');await db.run(Q.apagarMembros,mesa.id);await db.run(Q.apagarEventos,mesa.id);await db.run(Q.apagarPings,mesa.id);await db.run(Q.iniDelTudo,mesa.id);await db.run(Q.iniDelEstado,mesa.id);await db.run(Q.logApagar,mesa.id);await db.run(Q.cfgMesaDel,mesa.id);await db.run(Q.apagarMesa,mesa.id);return enviar(res,200,{ok:true})}
   if(sub==='/sair'&&m==='POST'){if(mestre)return erro(res,400,'O mestre não sai da própria campanha; exclua-a se quiser.');await db.run(Q.tirarMembro,mesa.id,u.id);return enviar(res,200,{ok:true})}
@@ -270,6 +270,16 @@ async function rotasMesa(req,res,u,p,m,url){
   /* Grupo: o que cada jogador vê dos colegas (retrato, estado, contadores e, conforme o mestre, barras com ou sem números).
      Só sai daqui o resumo público da ficha; o resto continua só para o mestre. */
   if(sub==='/grupo'&&m==='GET')return enviar(res,200,await grupoDados(mesa,mestre,u));
+  /* Ensaio (Performático): quem ensaiou junto recebe +X na margem de ameaça até o próximo interlúdio.
+     O servidor confere que a ficha de quem manda é Performático desta campanha e calcula X pelo NEX dela. */
+  if(sub==='/ensaio'&&m==='POST'){const b=await lerJSON(req)||{};const fid=txtCurto(b.ficha,64);const alvos=(Array.isArray(b.alvos)?b.alvos:[]).map(x=>txtCurto(x,64)).filter(x=>/^[\w-]{1,64}$/.test(x)).slice(0,12);
+    const linhas=await db.all(Q.fichasDaMesa,mesa.id,mesa.id);let eu=null;const porId={};
+    for(const r of linhas){let f;try{f=JSON.parse(r.dados).ficha}catch(e){continue}if(!f||!f.id)continue;porId[String(f.id)]={r,f};if(String(f.id)===fid&&r.usuario===u.usuario)eu=f}
+    if(!eu||eu.trilha!=='performatico')return erro(res,403,'Só um agente Performático desta campanha pode ensaiar com o grupo.');
+    const nex=+eu.nex||0;const k=nex>=99?4:nex>=65?3:nex>=40?2:1;let n=0;
+    for(const id of alvos){const x=porId[id];if(!x||id===fid)continue;
+      await db.run(Q.pingAdd,mesa.id,u.id,x.r.usuario_id,Date.now(),JSON.stringify({silencioso:true,texto:`${txtCurto(eu.nome,80)||'Um agente'} ensaiou combate com ${txtCurto(x.f.nome,80)||'seu agente'}: +${k} na margem de ameaça até o próximo interlúdio.`,ordem:{tipo:'ensaio',ficha:id,margem:k,de:txtCurto(eu.nome,80)||'Performático'}}));n++}
+    return enviar(res,200,{ok:true,enviados:n,margem:k})}
   /* Link de OBS (fonte de navegador): o mestre cria, troca ou desliga. */
   if(sub==='/obs'){if(!mestre)return erro(res,403,'Só o mestre gera o link de transmissão.');const cfg=await lerCfgMesa(mesa.id);
     if(m==='GET')return enviar(res,200,{token:cfg.obsToken||null});

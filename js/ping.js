@@ -106,6 +106,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKe
 function pingOrdem(p){const o=p&&p.ordem;if(!o||p.souMestre)return;
   if(o.tipo==='fichaAtualizada'){const f=S.fichas[o.ficha];if(!f||f.mesa!==p.mesa)return;
     Api.req('GET','/api/docs').then(d=>{const v=d&&d['f-'+o.ficha];if(!v||!v.ficha)return;S.fichas[o.ficha]=migrar(v.ficha);Store.saveLocal();if(S.active===o.ficha&&!S.alheia)render()}).catch(()=>{});return}
+  if(o.tipo==='ensaio'){const f=S.fichas[o.ficha];const k=Math.max(1,Math.min(4,+o.margem||1));if(!f||f.mesa!==p.mesa)return;
+    const nome=`Ensaio com ${String(o.de||'Performático').slice(0,80)}`;f.bonus=(f.bonus||[]).filter(b=>b.nome!==nome);f.bonus.push({uid:uid(),tipo:'efeito',ritual:false,nome,ef:{margem:k},dur:'interludio'});saveF(f);if(F()===f)render();return}
   if(o.tipo==='vital'){const f=S.fichas[o.ficha];if(!f||f.mesa!==p.mesa||!['pv','pe','san'].includes(o.k))return;f[o.k]=+o.valor;saveF(f);if(F()===f)render();return}
   if(o.tipo==='zerarSessao'){const f=S.fichas[o.ficha];if(!f||f.mesa!==p.mesa)return;f.retrato=f.retrato||{};f.retrato.sessao={quedas:0,loucuras:0,desde:Date.now()};saveF(f);if(F()===f)render();return}
   if(o.tipo==='rmItem'){const f=S.fichas[o.ficha];if(!f||f.mesa!==p.mesa)return;const antes=(f.inventario||[]).length;f.inventario=(f.inventario||[]).filter(x=>x.uid!==o.uid);

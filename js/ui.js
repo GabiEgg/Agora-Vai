@@ -349,7 +349,7 @@ function itemRow(it,i,f,r){const open=S.open[it.uid];const arma=it.tipo==='arma'
   return `<div class="item ${it.equipado?'eq':''} ${it.elemento?'el el-'+it.elemento:''}"><div class="item-row">
    ${img?`<img class="thumb" src="/_blob/${h(img)}" alt="" loading="lazy">`:''}
    <span class="nm ${it.ref?'dica-alvo':''}" ${it.ref?`data-dica="itens:${h(it.ref)}"`:''}>${h(it.nome)}${(+it.qtd||1)>1?` ×${it.qtd}`:''}</span><span class="badge">${TIPO_ITEM[it.tipo]||h(it.tipo)}</span>${elBadge(it.elemento)}<span class="badge ${ci!==+it.cat?'acc':''}" ${ci<+it.cat?'title="Categoria reduzida"':''}>Cat. ${CAT_NOME[ci]||ci}</span>${it.foraLimite?'<span class="badge" title="Não conta no limite de categoria da patente">fora do limite</span>':''}${it.catFav&&catFavOk(it,r)?'<span class="badge acc">favorito</span>':''}<span class="badge">${Math.max(0,espItem(it)-(it.catFav&&(r.catFav||[]).some(x=>x.esp)?1:0))*(+it.qtd||1)} esp.</span>${fonteBadge(it)}
-   ${arma&&ai.ocult?'<span class="badge acc" title="Lâmina Maldita">Ocultismo</span>':''}${arma&&ai.fav?'<span class="badge acc">favorita</span>':''}${arma?`<span class="meta">${h(danoExpr(ai,false))} · ${ai.margem<20?ai.margem+'/':''}x${ai.mult} · ${ALCANCE[it.alcance]||h(it.alcance||'')}</span><button class="btn sm" data-act="atk" data-i="${i}">${D20} ${h(perNome(ai.per))} ${sgn(ai.atk)}</button><button class="btn sm" data-act="dmg" data-i="${i}">Dano</button>`:''}
+   ${arma&&ai.ocult?'<span class="badge acc" title="Lâmina Maldita">Ocultismo</span>':''}${arma&&ai.fav?'<span class="badge acc">favorita</span>':''}${arma?(f.bonus||[]).filter(b=>/^Ensaio/.test(b.nome||'')&&b.ef&&b.ef.margem).map(b=>`<span class="badge acc" title="${h(b.nome)}: até o próximo interlúdio">ensaio +${b.ef.margem} margem</span>`).join(''):''}${arma?`<span class="meta">${h(danoExpr(ai,false))} · ${ai.margem<20?ai.margem+'/':''}x${ai.mult} · ${ALCANCE[it.alcance]||h(it.alcance||'')}</span><button class="btn sm" data-act="atk" data-i="${i}">${D20} ${h(perNome(ai.per))} ${sgn(ai.atk)}</button><button class="btn sm" data-act="dmg" data-i="${i}">Dano</button>`:''}
    ${it.tipo==='protecao'?`<span class="meta">Defesa +${+it.defesa||0}</span>`:''}
    ${it.tipo==='acessorio'&&it.bonusPericia?`<span class="meta">${typeof it.bonusPericia==='number'?(it.pericia?`+${it.bonusPericia+ms.reduce((a,mm)=>a+(+(mm.efeitos||{}).bonusPericia||0),0)} em ${h(perNome(it.pericia))}`:'escolha a perícia em Detalhes'):''}${it.equipado?'':' (equipe para valer)'}</span>`:''}
    ${regraOn('contagem_municao')&&it.tipo==='municao'?`<span class="meta" title="Cada pacote tem munição para 20 ataques">Disparos no pacote <input class="inp num sm" type="number" min="0" data-f="${b}balas" data-num value="${it.balas??20}" style="width:56px" aria-label="Disparos restantes no pacote de ${h(it.nome)}"></span>`:''}
@@ -462,6 +462,11 @@ function acoesInterludio(f,r){
   extra.push({id:'outra',nome:'Outra ação',desc:'Qualquer ação narrativa (anote no campo de texto).'});
   return base.concat(extra);
 }
+/* Ensaio: escolher quem da campanha ensaia junto (recebe o mesmo bônus na margem de ameaça). */
+function ensaioComHtml(f,e){if(!f.mesa||!(S.conta&&S.conta.usuario))return '<p class="hint" style="margin:4px 0 0">Ligue o agente a uma campanha para ensaiar junto com o grupo.</p>';
+  const g=S.grupo[f.mesa];if(!g){grupoBuscar(f.mesa);return '<p class="hint">Carregando o grupo…</p>'}const l=((g.r&&g.r.membros)||[]).filter(x=>x.id&&x.id!==f.id);
+  if(!l.length)return '<p class="hint" style="margin:4px 0 0">Nenhum outro agente na campanha (ou o mestre escondeu o grupo).</p>';const com=e.com||[];
+  return `<div class="fld" style="margin-top:6px"><span>Ensaiam junto (recebem o mesmo bônus)</span><div class="checks">${l.map(x=>`<label><input type="checkbox" data-act="ensaioCom" data-id="${h(x.id)}" ${com.includes(x.id)?'checked':''}> ${h(x.nome)} <small class="hint">${h(x.usuario||'')}</small></label>`).join('')}</div></div>`}
 function paneInterludio(f,r){
   const acoes=acoesInterludio(f,r);const I=f.interludio||(f.interludio={acoes:[],participantes:0});
   const livre=id=>(id==='exercitar'&&r.flags.some(x=>x.exercitarGratis))||(id==='alimentar'&&r.flags.some(x=>x.alimentarGratis));
@@ -474,6 +479,7 @@ function paneInterludio(f,r){
    <div class="cards">${acoes.map(a=>{const e=escolhida(a.id);return `<div class="card act ${e?'on':''}"><h4>${h(a.nome)}${livre(a.id)?' <span class="badge acc">sem gastar ação</span>':''}${a.pe?` <span class="badge">${a.pe} PE</span>`:''}
       <span class="row"><button class="btn sm ${e?'pri':''}" data-act="interToggle" data-id="${a.id}">${e?'Escolhida':'Escolher'}</button></span></h4><p>${h(a.desc||'')}</p>
       ${a.opcoes&&e?`<div class="row">${a.opcoes.map(o=>`<button class="btn sm" aria-pressed="${e.opcao===o.id}" data-act="interOpt" data-id="${a.id}" data-o="${o.id}" title="${h(o.desc)}">${h(o.nome)}</button>`).join('')}</div>`:''}
+      ${e&&a.id==='ensaiar'?ensaioComHtml(f,e):''}
       ${e&&(a.id==='outra'||a.id==='revisar'||a.id==='manutencao')?`<input class="inp" data-inter="${a.id}" value="${h(e.nota||'')}" placeholder="Anotação">`:''}
       ${e&&a.id==='relaxar'?`<label class="fld"><span>Outros personagens relaxando junto</span><input class="inp num" type="number" min="0" data-f="interludio.participantes" data-num value="${I.participantes||0}"></label>`:''}
      </div>`}).join('')}</div></div>

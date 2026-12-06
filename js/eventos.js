@@ -36,7 +36,9 @@ function concluirInterludio(f){
   if(get('exercitar')){const dado=(r.flags.find(x=>x.exercitarDado)||{}).exercitarDado||'1d6';out.push(addBonusDado(f,{chave:'exercitar',nome:'Exercício',valor:dado,attrs:['AGI','FOR','VIG'],max:'VIG',dur:'missao'},r))}
   if(get('ler')){const fl=r.flags.find(x=>x.lerDado)||{};out.push(addBonusDado(f,{chave:'ler',nome:'Leitura',valor:fl.lerDado||'1d6',attrs:fl.lerQualquer?null:['INT','PRE'],qualquer:!!fl.lerQualquer,max:'INT',dur:'missao'},r))}
   if(prato==='rapido'){(f.bonus=f.bonus||[]).push({uid:uid(),tipo:'dado',nome:'Prato rápido (revisar caso)',valor:'+5',usos:1,dur:'interludio'})}
-  if(get('ensaiar')){const k=f.nex>=99?4:f.nex>=65?3:f.nex>=40?2:1;f.bonus.push({uid:uid(),tipo:'efeito',ritual:false,nome:'Ensaio',ef:{margem:k},dur:'interludio'});out.push(`Ensaiou: +${k} na margem de ameaça`)}
+  if(get('ensaiar')){const k=f.nex>=99?4:f.nex>=65?3:f.nex>=40?2:1;f.bonus.push({uid:uid(),tipo:'efeito',ritual:false,nome:'Ensaio',ef:{margem:k},dur:'interludio'});
+    const com=((I.acoes.find(a=>a.id==='ensaiar')||{}).com||[]);out.push(`Ensaiou: +${k} na margem de ameaça`+(com.length?` (e ${com.length} do grupo)`:''));
+    if(com.length&&f.mesa)Api.req('POST',`/api/mesas/${encodeURIComponent(f.mesa)}/ensaio`,{ficha:f.id,alvos:com}).then(x=>toast(`Ensaio enviado para ${x.enviados} agente${x.enviados===1?'':'s'}: +${x.margem} na margem.`)).catch(err=>toast('Ensaio do grupo: '+err.message,6000))}
   I.acoes.forEach(a=>{
     if(a.id.startsWith('pod_')){const d=byId('poderes',a.id.slice(4));if(d){const c=(d.interludio||{}).pe||0;if(c){pe-=c}f.bonus.push({uid:uid(),tipo:'efeito',ritual:false,nome:d.nome,ef:{},dur:'interludio'});out.push(`${d.nome}${c?` (−${c} ${nm})`:''}`)}}
     if(a.id.startsWith('item_')){const it=f.inventario.find(x=>'item_'+x.uid===a.id);if(it){const x=rollExpr(it.interludioPE,r.A);pe+=x.total;out.push(`${it.nome}: +${x.total} ${nm}`);it.qtd=(+it.qtd||1)-1;if(it.qtd<=0)f.inventario=f.inventario.filter(y=>y!==it)}}
@@ -438,6 +440,7 @@ document.addEventListener('change',e=>{
      case 'forma':{f.formaSuprema=t.checked;if(t.checked){perderSan(f,6);const r=calc(f);f.pv=Math.min(r.pvMax,(f.pv??r.pvMax)+20);f.pe=Math.min(r.peMax,(f.pe??r.peMax)+10);toast('Forma suprema: −6 SAN, +20 PV, +10 PE, +10 Defesa.')}
        else{const r=calc(f);if((f.pv??r.pvMax)<=20){f.pv=0;toast('Forma suprema desfeita: ficou com 0 PV e morrendo.')}else if(f.pv!=null)f.pv-=20;if(f.pe!=null)f.pe=Math.max(0,f.pe-10)}saveF();break}
      case 'imgTodos':{const it=f.inventario[+ds.i];if(t.checked&&it.img)S.cfg.imgs[it.ref]=it.img;else delete S.cfg.imgs[it.ref];saveCfg();break}
+     case 'ensaioCom':{const f2=F();const a=f2&&f2.interludio&&f2.interludio.acoes.find(y=>y.id==='ensaiar');if(!a)return;const l=a.com=a.com||[];const k=l.indexOf(ds.id);if(t.checked&&k<0)l.push(ds.id);else if(!t.checked&&k>=0)l.splice(k,1);saveF();return}
      case 'droneTipo':{const it=F().inventario[+ds.i];if(!it)return;const l=it.droneTipos=it.droneTipos||[];const k=l.indexOf(ds.id);if(t.checked&&k<0)l.push(ds.id);else if(!t.checked&&k>=0)l.splice(k,1);saveF();render();return}
      case 'hbPer':{const x=hbCur();const arr=x[ds.k]=x[ds.k]||[];const i=arr.indexOf(ds.id);if(i>=0)arr.splice(i,1);else arr.push(ds.id);saveHB();return}
      default:return;
